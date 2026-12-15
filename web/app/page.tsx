@@ -37,7 +37,8 @@ export default function Dashboard() {
         <div className="brand"><div className="brand-mark"><Shield size={19}/></div><div><strong>Sentinel<span>AI</span></strong><small>SECURITY OPERATIONS</small></div></div>
         <div className="workspace-label">WORKSPACE</div>
         <nav>
-          <button className={tab === "Overview" ? "nav-item active" : "nav-item"} onClick={() => setTab("Overview")}><LayoutDashboard size={17}/> Overview</button>\n          <a href="/ingest" className="nav-item" style={{textDecoration:"none"}}><FileSearch size={17}/> Real log ingestion</a>
+          <button className={tab === "Overview" ? "nav-item active" : "nav-item"} onClick={() => setTab("Overview")}><LayoutDashboard size={17}/> Overview</button>
+          <a href="/ingest" className="nav-item" style={{textDecoration:"none"}}><FileSearch size={17}/> Real log ingestion</a>
           <button className={tab === "Incidents" ? "nav-item active" : "nav-item"} onClick={() => setTab("Incidents")}><ShieldAlert size={17}/> Incidents <span className="nav-count">2</span></button>
           <button className={tab === "Detection rules" ? "nav-item active" : "nav-item"} onClick={() => setTab("Detection rules")}><Terminal size={17}/> Detection rules</button>
           <button className={tab === "Threat intelligence" ? "nav-item active" : "nav-item"} onClick={() => setTab("Threat intelligence")}><Network size={17}/> Threat intelligence</button>
