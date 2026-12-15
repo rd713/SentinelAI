@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import detectionCatalogue from "../../../lib/detection-rules.json";
 
 export const runtime = "nodejs";
 
@@ -62,30 +63,51 @@ function normalize(record: EventRecord, index: number): EventRecord {
   };
 }
 
+type DetectionDefinition = {
+  rule_id: string;
+  title: string;
+  description: string;
+  severity: string;
+  event_type: string;
+  mitre_technique: string;
+  match: {
+    process_names?: string[];
+    command_line_contains_any?: string[];
+    image_path_contains_any?: string[];
+  };
+  evidence_fields: string[];
+};
+
 function detect(events: EventRecord[]) {
   const alerts: EventRecord[] = [];
+  const rules = detectionCatalogue.rules as DetectionDefinition[];
   for (const event of events) {
-    const process = String(event.process_name ?? "").toLowerCase();
-    const command = String(event.command_line ?? "").toLowerCase();
-    const image = String(event.image_path ?? "").toLowerCase();
-    const encoded = [" -enc ", " -encodedcommand ", " -e "].some(token => command.includes(token));
-    if (event.event_type === "process_start" && ["powershell.exe", "pwsh.exe"].includes(process) && encoded) {
+    for (const rule of rules) {
+      if (event.event_type !== rule.event_type) continue;
+      const process = String(event.process_name ?? "").toLowerCase();
+      const command = String(event.command_line ?? "").toLowerCase();
+      const image = String(event.image_path ?? "").toLowerCase();
+      const match = rule.match;
+      if (match.process_names?.length && !match.process_names.some(value => value.toLowerCase() === process)) continue;
+      if (match.command_line_contains_any?.length &&
+          !match.command_line_contains_any.some(value => command.includes(value.toLowerCase()))) continue;
+      if (match.image_path_contains_any?.length &&
+          !match.image_path_contains_any.some(value => image.includes(value.toLowerCase()))) continue;
+      const evidence: EventRecord = {};
+      for (const field of rule.evidence_fields) {
+        if (event[field] !== undefined && event[field] !== null) evidence[field] = event[field];
+      }
       alerts.push({
-        alert_id: `SENTINEL-001:${event.event_id}`, rule_id: "SENTINEL-001",
-        title: "PowerShell encoded command execution", severity: "high",
-        event_id: event.event_id, timestamp: event.timestamp, host: event.host, user: event.user,
-        mitre_technique: "T1059.001",
-        evidence: { process_name: event.process_name, command_line: event.command_line, parent_process: event.parent_process, host: event.host, user: event.user }
-      });
-    }
-    if (event.event_type === "process_start" && ["7z.exe", "7za.exe", "rar.exe", "curl.exe"].includes(process) &&
-        ["\\temp\\", "/tmp/", "\\appdata\\local\\temp\\"].some(marker => image.includes(marker))) {
-      alerts.push({
-        alert_id: `SENTINEL-002:${event.event_id}`, rule_id: "SENTINEL-002",
-        title: "Suspicious utility launched from a temporary path", severity: "medium",
-        event_id: event.event_id, timestamp: event.timestamp, host: event.host, user: event.user,
-        mitre_technique: "T1105",
-        evidence: { process_name: event.process_name, image_path: event.image_path, command_line: event.command_line, host: event.host, user: event.user }
+        alert_id: `${rule.rule_id}:${event.event_id}`,
+        rule_id: rule.rule_id,
+        title: rule.title,
+        severity: rule.severity,
+        event_id: event.event_id,
+        timestamp: event.timestamp,
+        host: event.host,
+        user: event.user,
+        mitre_technique: rule.mitre_technique,
+        evidence
       });
     }
   }
