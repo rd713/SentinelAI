@@ -1,0 +1,18 @@
+{
+  "System": {
+    "EventID": 1,
+    "Computer": "LAB-WIN-01",
+    "TimeCreated": {
+      "SystemTime": "2026-12-16T10:30:00Z"
+    }
+  },
+  "EventData": {
+    "UtcTime": "2026-12-16T10:30:00.000Z",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "CommandLine": "powershell.exe -NoProfile -EncodedCommand SQBFAFgA",
+    "ParentImage": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE",
+    "User": "LAB\\analyst",
+    "ProcessId": "4242",
+    "ProcessGuid": "{11111111-2222-3333-4444-555555555555}"
+  }
+}
