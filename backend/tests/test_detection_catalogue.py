@@ -14,7 +14,11 @@ def test_catalogue_contains_ten_sigma_first_rules():
     rules = default_rules()
     assert len(rules) == 10
     assert {rule.rule_id for rule in rules} == {
-        f"SENTINEL-{number:03d}" for number in range(1, 11)
+        "SOC_BruteForce_T1110.001", "SOC_NetworkDoS_T1498.001",
+        "SOC_LocalAdminPrivilege_T1098", "SOC_EntraPasswordSpray_T1110.003",
+        "SOC_EntraPrivilegedRoleAssignment_T1098.003", "SOC_OutboundAdminPort_T1021",
+        "SOC_DNSTunneling_T1071.004", "SOC_DataExfiltration_T1041",
+        "SOC_PowerShellEncodedCommand_T1059.001", "SOC_TransferUtilityTempPath_T1105"
     }
 
 
@@ -28,7 +32,7 @@ def test_windows_bruteforce_requires_five_failures_in_group():
         for i in range(5)
     ]
     alerts = run_detections(events)
-    brute_force = [alert for alert in alerts if alert.rule_id == "SENTINEL-001"]
+    brute_force = [alert for alert in alerts if alert.rule_id == "SOC_BruteForce_T1110.001"]
     assert len(brute_force) == 1
     assert len(brute_force[0].evidence["trigger_event_ids"]) == 5
     assert "5 matching events" in brute_force[0].evidence["trigger_reason"]
@@ -44,7 +48,7 @@ def test_entra_password_spray_requires_distinct_users():
         for i in range(5)
     ]
     alerts = run_detections(events)
-    spray = [alert for alert in alerts if alert.rule_id == "SENTINEL-004"]
+    spray = [alert for alert in alerts if alert.rule_id == "SOC_EntraPasswordSpray_T1110.003"]
     assert len(spray) == 1
     assert spray[0].evidence["trigger_count"] == 5
     assert "distinct user_principal_name" in spray[0].evidence["trigger_reason"]
@@ -57,7 +61,7 @@ def test_local_admin_membership_change_is_detected_with_evidence():
         member_name="temp.admin", group_name="Administrators",
     )
     alerts = run_detections([event])
-    alert = next(item for item in alerts if item.rule_id == "SENTINEL-003")
+    alert = next(item for item in alerts if item.rule_id == "SOC_LocalAdminPrivilege_T1098")
     assert alert.evidence["member_name"] == "temp.admin"
     assert alert.evidence["group_name"] == "Administrators"
 
@@ -72,6 +76,6 @@ def test_network_dos_requires_one_hundred_attempts_in_one_minute():
         for i in range(100)
     ]
     alerts = run_detections(events)
-    dos = [alert for alert in alerts if alert.rule_id == "SENTINEL-002"]
+    dos = [alert for alert in alerts if alert.rule_id == "SOC_NetworkDoS_T1498.001"]
     assert len(dos) == 1
     assert dos[0].evidence["trigger_count"] == 100
