@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
       }
     }
     if (!parsedWholeFile) {
-      records = trimmed.split(/\\r?\\n/).filter(line => line.trim() && !line.trim().startsWith("#"))
+      records = trimmed.split(/\r?\n/).filter(line => line.trim() && !line.trim().startsWith("#"))
         .map((line, i) => {
           try { return JSON.parse(line); }
           catch { throw new Error(`Line ${i + 1}: invalid JSON`); }
