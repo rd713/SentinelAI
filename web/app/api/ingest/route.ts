@@ -102,11 +102,18 @@ export async function POST(request: NextRequest) {
     if (!trimmed) return NextResponse.json({ error: "The uploaded file is empty." }, { status: 400 });
 
     let records: unknown[];
-    if (trimmed.startsWith("[") || trimmed.startsWith("{") && !trimmed.includes("\n")) {
-      const parsed = JSON.parse(trimmed);
-      records = Array.isArray(parsed) ? parsed : [parsed];
-    } else {
-      records = trimmed.split(/\r?\n/).filter(line => line.trim() && !line.trim().startsWith("#"))
+    let parsedWholeFile = false;
+    if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        records = Array.isArray(parsed) ? parsed : [parsed];
+        parsedWholeFile = true;
+      } catch {
+        parsedWholeFile = false;
+      }
+    }
+    if (!parsedWholeFile) {
+      records = trimmed.split(/\\r?\\n/).filter(line => line.trim() && !line.trim().startsWith("#"))
         .map((line, i) => {
           try { return JSON.parse(line); }
           catch { throw new Error(`Line ${i + 1}: invalid JSON`); }
