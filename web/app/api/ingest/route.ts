@@ -60,6 +60,12 @@ function normalize(record: EventRecord, index: number): EventRecord {
     command_line: commandLine, parent_process: parent,
     process_guid: String(get("ProcessGuid", "process_guid") ?? ""),
     process_id: String(get("ProcessId", "process_id") ?? ""),
+    event_code: String(get("event_code", "EventID") ?? eventId),
+    source_ip: String(get("source_ip", "IpAddress", "SourceIp", "SourceIP") ?? ""),
+    target_user: String(get("target_user", "TargetUserName", "TargetUserPrincipalName") ?? ""),
+    group_name: String(get("group_name", "GroupName", "TargetUserName", "TargetSid") ?? ""),
+    member_name: String(get("member_name", "MemberName") ?? ""),
+    subject_user: String(get("subject_user", "SubjectUserName") ?? ""),
   };
 }
 
