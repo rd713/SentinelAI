@@ -15,8 +15,8 @@ type Alert = {
 };
 
 const alerts: Alert[] = [
-  { id: "ALT-0001", title: "PowerShell encoded command execution", severity: "High", host: "WS-FIN-014", user: "j.smith", time: "10:02:11", rule: "SENTINEL-001", technique: "T1059.001", eventId: "SYN-002", description: "PowerShell was launched with an encoded-command switch. The parent process was Microsoft Word.", evidence: "powershell.exe -NoProfile -enc SQBFAFgA", status: "New" },
-  { id: "ALT-0002", title: "Utility launched from temporary path", severity: "Medium", host: "WS-ENG-002", user: "a.lee", time: "10:03:05", rule: "SENTINEL-002", technique: "T1105", eventId: "SYN-003", description: "A transfer utility was executed from a user temporary directory.", evidence: "C:\\Users\\a.lee\\AppData\\Local\\Temp\\curl.exe", status: "New" }
+  { id: "ALT-0001", title: "PowerShell encoded command execution", severity: "High", host: "WS-FIN-014", user: "j.smith", time: "10:02:11", rule: "SOC_BruteForce_T1110.001", technique: "T1059.001", eventId: "SYN-002", description: "PowerShell was launched with an encoded-command switch. The parent process was Microsoft Word.", evidence: "powershell.exe -NoProfile -enc SQBFAFgA", status: "New" },
+  { id: "ALT-0002", title: "Utility launched from temporary path", severity: "Medium", host: "WS-ENG-002", user: "a.lee", time: "10:03:05", rule: "SOC_NetworkDoS_T1498.001", technique: "T1105", eventId: "SYN-003", description: "A transfer utility was executed from a user temporary directory.", evidence: "C:\\Users\\a.lee\\AppData\\Local\\Temp\\curl.exe", status: "New" }
 ];
 
 export default function Dashboard() {
