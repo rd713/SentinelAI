@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, FileUp, ShieldCheck, AlertTriangle, Activity, UploadCloud, CheckCircle2 } from "lucide-react";
 
 type Result = {
-  filename: string; source: string; events_loaded: number; invalid_records: number;
+  filename: string; source: string; records_read?: number; events_loaded: number; invalid_records: number; unsupported_records?: string[]; rule_evaluations?: Array<{rule_id:string;status:string;reason:string}>;
   errors: string[]; alerts_generated: number;
   events: Array<Record<string, unknown>>;
   alerts: Array<Record<string, unknown>>;
@@ -16,13 +16,13 @@ export default function IngestionPage() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setResult] = useState<Result | null>(null);\n  const [source, setSource] = useState("auto");
 
   async function upload() {
     if (!file) return;
     setBusy(true); setError(""); setResult(null);
     try {
-      const body = new FormData(); body.append("file", file);
+      const body = new FormData(); body.append("file", file); body.append("source", source);
       const response = await fetch("/api/ingest", { method: "POST", body });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Upload failed");
@@ -42,15 +42,15 @@ export default function IngestionPage() {
       <div style={{maxWidth:1100,margin:"0 auto",padding:"38px 22px"}}>
         <div style={{fontSize:10,letterSpacing:1.2,color:"#8994a5",fontFamily:"monospace"}}>DATA OPERATIONS / INGESTION</div>
         <h1 style={{fontFamily:"Manrope",fontSize:28,margin:"9px 0"}}>Real log ingestion</h1>
-        <p style={{color:"#7c8798",fontSize:13,marginTop:0}}>Upload structured Windows security/Sysmon JSON exports or SentinelAI-normalized JSON/JSONL for identity, network, DNS and process detections.</p>
+        <p style={{color:"#7c8798",fontSize:13,marginTop:0}}>Upload CSV, JSON, JSONL or NDJSON telemetry from Sysmon, Windows Security, Zeek, Suricata or network-flow exports.</p>
 
         <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:24,marginTop:24}}>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}><UploadCloud color="#4263eb"/><h2 style={{font:"700 16px Manrope",margin:0}}>Upload telemetry</h2></div>
           <div style={{border:"1px dashed #b9c5d8",borderRadius:10,padding:"28px 18px",textAlign:"center",background:"#fafbfe"}}>
             <FileUp size={30} color="#6076d9"/>
-            <p style={{fontWeight:600,marginBottom:6}}>Choose a JSON or JSONL log file</p>
+            <p style={{fontWeight:600,marginBottom:6}}>Choose a CSV, JSON or JSONL log file</p>
             <p style={{fontSize:11,color:"#8994a5",marginTop:0}}>Maximum 4 MB · Up to 10,000 records · Processed in memory</p>
-            <input type="file" accept=".json,.jsonl,application/json,application/x-ndjson" onChange={e=>{setFile(e.target.files?.[0] ?? null);setResult(null);setError("");}} style={{maxWidth:"100%",marginTop:10}}/>
+            <select aria-label="Telemetry source" value={source} onChange={e=>setSource(e.target.value)} style={{marginTop:12,padding:9,border:"1px solid #d0d5dd",borderRadius:6,color:"#344054"}}><option value="auto">Auto-detect source</option><option value="sysmon">Sysmon</option><option value="windows_security">Windows Security</option><option value="zeek">Zeek</option><option value="suricata">Suricata EVE</option><option value="network_flow">Network flow</option></select><br/><input type="file" accept=".csv,.json,.jsonl,.ndjson,text/csv,application/json,application/x-ndjson" onChange={e=>{setFile(e.target.files?.[0] ?? null);setResult(null);setError("");}} style={{maxWidth:"100%",marginTop:10}}/>
             {file && <p style={{fontSize:12,color:"#475467"}}>{file.name} · {(file.size/1024).toFixed(1)} KB</p>}
           </div>
           <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginTop:16}}>
@@ -63,9 +63,9 @@ export default function IngestionPage() {
         <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:22,marginTop:16}}>
           <h2 style={{font:"700 14px Manrope",marginTop:0}}>Supported input</h2>
           <ul style={{fontSize:12,color:"#667085",lineHeight:1.9,paddingLeft:20}}>
-            <li><b>Windows/Sysmon JSON export:</b> Sysmon Event ID 1 (Process Create), Windows Security Event ID 4625 (failed logon), and 4732/4733 (local group membership changes).</li>
-            <li><b>SentinelAI JSON/JSONL:</b> normalized identity, Entra ID, network, DNS and process events with event_id, timestamp, event_type and relevant source fields.</li>
-            <li>Other Windows event IDs, raw EVTX, CSV and direct cloud SIEM connectors are not supported yet. Entra ID/network/DNS records should be normalized JSON/JSONL.</li>
+            <li><b>Sysmon:</b> CSV/JSON/JSONL exports for Event IDs 1 (Process Create), 3 (Network Connection) and 22 (DNS Query).</li>\n            <li><b>Windows Security:</b> CSV/JSON/JSONL exports for Event IDs 4624, 4625, 4732 and 4733.</li>
+            <li><b>Network:</b> Zeek conn/dns JSON or JSONL, Suricata EVE JSON, and common network-flow CSV/JSON exports.</li>
+            <li>Raw EVTX and PCAP decoding, Entra ID exports and direct SIEM connectors are not supported in this first parser release. Unsupported event IDs are reported rather than silently ignored.</li>
           </ul>
           <div style={{background:"#fff8e8",color:"#8a5b13",borderRadius:7,padding:12,fontSize:11,lineHeight:1.6}}>
             <ShieldCheck size={15} style={{verticalAlign:"middle",marginRight:6}}/>Use only logs from systems you own or are authorised to test. Do not upload employer/client telemetry, secrets, personal data or proprietary incident records. Files are processed in memory and are not saved by this endpoint.
@@ -77,12 +77,12 @@ export default function IngestionPage() {
             <div style={{display:"flex",alignItems:"center",gap:8,color:"#16805a"}}><CheckCircle2 size={18}/><b>Ingestion completed</b></div>
             <p style={{fontSize:11,color:"#8994a5"}}>{result.filename} · source: uploaded · {result.note}</p>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:10}}>
-              <Summary label="Valid events" value={result.events_loaded}/>
+              <Summary label="Records read" value={result.records_read ?? result.events_loaded}/>\n              <Summary label="Valid events" value={result.events_loaded}/>
               <Summary label="Alerts generated" value={result.alerts_generated}/>
               <Summary label="Invalid records" value={result.invalid_records}/>
             </div>
           </section>
-          {result.errors.length>0 && <section style={{background:"#fff",border:"1px solid #f0d7aa",borderRadius:10,padding:18,marginTop:12}}><b style={{fontSize:12,color:"#8a5b13"}}>Records needing attention</b>{result.errors.map((e,i)=><p key={i} style={{fontSize:11,color:"#8a5b13",margin:"8px 0 0"}}>{e}</p>)}</section>}
+          {result.rule_evaluations && <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:20,marginTop:12}}><h2 style={{font:"700 14px Manrope",marginTop:0}}>Rule execution results</h2>{result.rule_evaluations.map(r=><div key={r.rule_id} style={{display:"flex",justifyContent:"space-between",gap:12,borderTop:"1px solid #edf0f4",padding:"9px 0",fontSize:11}}><code>{r.rule_id}</code><span title={r.reason} style={{fontWeight:700,color:r.status==="triggered"?"#b42318":r.status==="no_match"?"#16805a":"#8994a5"}}>{r.status.replace("_"," ").toUpperCase()}</span></div>)}</section>}\n          {result.errors.length>0 && <section style={{background:"#fff",border:"1px solid #f0d7aa",borderRadius:10,padding:18,marginTop:12}}><b style={{fontSize:12,color:"#8a5b13"}}>Records needing attention</b>{result.errors.map((e,i)=><p key={i} style={{fontSize:11,color:"#8a5b13",margin:"8px 0 0"}}>{e}</p>)}</section>}
           <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:20,marginTop:12}}>
             <h2 style={{font:"700 14px Manrope",marginTop:0}}>Detection results</h2><p style={{fontSize:11,color:"#667085"}}>Uploaded events are also available to the Detection Rules workspace for this browser session. <a href="/detections" style={{color:"#405fe0"}}>Open rule catalogue →</a></p>
             {result.alerts.length===0 ? <p style={{fontSize:12,color:"#667085"}}>No matching detections. This does not establish that the uploaded activity is benign.</p> : result.alerts.map((a,i)=><div key={String(a.alert_id??i)} style={{borderTop:"1px solid #edf0f4",padding:"13px 0"}}>
