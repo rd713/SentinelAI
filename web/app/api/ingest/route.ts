@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
     const trimmed = text.trim();
     if (!trimmed) return NextResponse.json({ error: "The uploaded file is empty." }, { status: 400 });
 
-    let records: unknown[];
+    let records: unknown[] = [];
     let parsedWholeFile = false;
     if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
       try {
