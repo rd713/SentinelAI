@@ -103,7 +103,7 @@ function detect(events: EventRecord[]) {
     );
     const groups = new Map<string, EventRecord[]>();
     for (const event of matched) {
-      const key = (rule.logic.group_by ?? []).map(field => String(fieldValue(event, field) ?? "unknown")).join("|");
+      const groupKey = (rule.logic.group_by ?? []).map(field => String(fieldValue(event, field) ?? "unknown")).join("|");\n      const key = (rule.logic.threshold || 1) <= 1 ? `${groupKey}|${String(event.event_id)}` : groupKey;
       groups.set(key, [...(groups.get(key) ?? []), event]);
     }
     for (const [group, groupEvents] of Array.from(groups.entries())) {
