@@ -21,7 +21,7 @@ function detect(events:EventRecord[]){
  const evaluations=rules.map(rule=>{
   const candidates=events.filter(e=>e.event_type===rule.event_type);
   if(!candidates.length)return {rule_id:rule.rule_id,status:"not_applicable",reason:"No events of the required type were present."};
-  const matching=candidates.filter(e=>rule.logic.conditions.every(c=>matches(e,c)));
+  const required=[...rule.logic.conditions.map(c=>c.field),...(rule.logic.group_by??[]),...(rule.logic.distinct_field?[rule.logic.distinct_field]:[])];\n  const missing=required.filter(field=>candidates.every(event=>value(event,field)===undefined||value(event,field)===null||value(event,field)===""));\n  if(missing.length)return {rule_id:rule.rule_id,status:"insufficient_data",reason:"Required field(s) missing from this event set: "+missing.join(", ")};\n  const matching=candidates.filter(e=>rule.logic.conditions.every(c=>matches(e,c)));
   const groups=new Map<string,EventRecord[]>();
   for(const event of matching){const group=(rule.logic.group_by??[]).map(f=>String(value(event,f)??"unknown")).join("|");const k=rule.logic.threshold<=1?`${group}|${String(event.event_id)}`:group;groups.set(k,[...(groups.get(k)??[]),event]);}
   let triggered=false;
