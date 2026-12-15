@@ -34,7 +34,7 @@ function conditionMatches(event:EventRecord, condition:{field:string;op:string;v
 }
 function evaluate(rule:Rule, events:EventRecord[]):Detection[] {
   const matching = events.filter(event => event.event_type === rule.event_type && rule.logic.conditions.every(c => conditionMatches(event,c)));
-  if (rule.logic.threshold <= 1) return matching.map((event,i)=>({id:`${rule.rule_id}:${String(event.event_id ?? i)}`,rule,events:[event],reason:rule.logic.conditions.map(c=>`${c.field} ${c.op.replaceAll("_"," ")} ${Array.isArray(c.value)?c.value.join(", "):String(c.value)}`).join(" AND "),group:"Single-event match"}));
+  if (rule.logic.threshold <= 1) return matching.map((event,i)=>({id:`${rule.rule_id}:${String(event.event_id ?? i)}`,rule,events:[event],reason:rule.logic.conditions.map(c=>`${c.field} ${c.op.replace(/_/g," ")} ${Array.isArray(c.value)?c.value.join(", "):String(c.value)}`).join(" AND "),group:"Single-event match"}));
   const groups = new Map<string,EventRecord[]>();
   for (const event of matching) {
     const key = (rule.logic.group_by ?? []).map(field=>String(getField(event,field) ?? "unknown")).join("|");
