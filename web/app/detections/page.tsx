@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronRight, Copy, FileCode2, Search, Shield, Clock3, Activity, Database, FlaskConical } from "lucide-react";
+import { Check, ChevronRight, Copy, FileCode2, Search, Shield, Clock3, Activity, Database, FlaskConical, LayoutDashboard, FileSearch, Terminal, Network, SlidersHorizontal, CircleHelp, ChevronDown, Bell } from "lucide-react";
 import catalogue from "../../lib/detection-rules.json";
 import sampleEvents from "../../lib/sample-events.json";
 
@@ -83,10 +83,24 @@ export default function DetectionEngineeringPage() {
   const totalDetections = useMemo(()=>rules.reduce((n,r)=>n+evaluate(r,scopedEvents).length,0),[scopedEvents]);
   async function copyQuery(){try{await navigator.clipboard.writeText(queryFor(selected,language));setCopied(true);window.setTimeout(()=>setCopied(false),1600);}catch{setCopied(false);}}
   if(!selected) return <main className="rules-shell">No detection rules available.</main>;
-  return <main className="rules-shell">
-    <header className="rules-topbar"><Link href="/" className="rules-back"><ArrowLeft size={16}/> SOC overview</Link><div className="rules-brand"><span><Shield size={17}/></span> SentinelAI <small>DETECTION ENGINEERING</small></div><span className="rules-env"><i/> RULE LAB</span></header>
+  return <main className="shell">
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark"><Shield size={19}/></div><div><strong>Sentinel<span>AI</span></strong><small>SECURITY OPERATIONS</small></div></div>
+      <div className="workspace-label">WORKSPACE</div>
+      <nav>
+        <Link href="/" className="nav-item"><LayoutDashboard size={17}/> Overview</Link>
+        <Link href="/ingest" className="nav-item"><FileSearch size={17}/> Real log ingestion</Link>
+        <Link href="/" className="nav-item"><Shield size={17}/> Incidents <span className="nav-count">2</span></Link>
+        <Link href="/detections" className="nav-item active"><Terminal size={17}/> Detection rules</Link>
+        <Link href="/" className="nav-item"><Network size={17}/> Threat intelligence</Link>
+      </nav>
+      <div className="sidebar-bottom"><div className="workspace-label">SYSTEM</div><button className="nav-item"><SlidersHorizontal size={17}/> Settings</button><button className="nav-item"><CircleHelp size={17}/> Documentation</button><div className="profile"><div className="avatar">RD</div><div><strong>Analyst workspace</strong><small>Local demo environment</small></div><ChevronDown size={15}/></div></div>
+    </aside>
+    <section className="main-area">
+      <header className="topbar"><div className="breadcrumbs">Workspace <ChevronRight size={14}/> <b>Detection rules</b></div><div className="top-actions"><span className="env-pill"><i/> SYNTHETIC DATA</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><div className="avatar small">RD</div></div></header>
+      <div className="content">
     <div className="rules-content">
-      <div className="rules-heading"><div><div className="rules-eyebrow">DETECTION ENGINEERING WORKSPACE</div><h1>Detection rules</h1><p>Sigma-first rules, portable SIEM queries and event-level evidence.</p></div><div className="rules-stats-inline"><span><Database size={14}/> {allEvents.length} events</span><span><Activity size={14}/> {totalDetections} detections</span></div></div>
+      <div className="rules-heading page-heading"><div><div className="rules-eyebrow">DETECTION ENGINEERING WORKSPACE</div><h1>Detection rules</h1><p>Sigma-first rules, portable SIEM queries and event-level evidence.</p></div><div className="rules-stats-inline"><span><Database size={14}/> {allEvents.length} events</span><span><Activity size={14}/> {totalDetections} detections</span></div></div>
       <div className="rules-stats"><div><small>ACTIVE CATALOGUE</small><strong>{rules.length}</strong><span>Sigma-first detections</span></div><div><small>EVENTS IN SCOPE</small><strong>{scopedEvents.length}</strong><span>{uploaded.length ? "Synthetic + uploaded session data" : "Synthetic lab data"}</span></div><div><small>RULE MATCHES</small><strong>{totalDetections}</strong><span>Across the selected timeframe</span></div><div><small>QUERY TARGETS</small><strong>3</strong><span>SPL · KQL · YARA-L</span></div></div>
       <div className="rules-workspace">
         <section className="rules-panel rules-list-panel"><div className="rules-panel-head"><div><h2>Rule catalogue</h2><p>{filteredRules.length} of {rules.length} rules</p></div><span className="rules-count">10 rules</span></div>
@@ -111,6 +125,7 @@ export default function DetectionEngineeringPage() {
           <p className="rules-disclaimer">Detections are evaluated locally against synthetic fixtures and uploaded events held in this browser session. They are investigative leads, not proof of malicious activity. SIEM query execution requires an authorised external integration.</p>
         </section>
       </div>
-    </div>
+      </div>
+    </section>
   </main>;
 }
