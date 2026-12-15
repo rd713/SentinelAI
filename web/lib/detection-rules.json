@@ -34,7 +34,7 @@
         "status",
         "host"
       ],
-      "sigma": "title: Windows Account Brute Force Attempts\nid: sentinel-001\nstatus: test\ndescription: Five or more failed logons for the same account from one source within five minutes.\nlogsource:\n  product: windows\n  service: security\ndetection:\n  selection:\n    EventID: 4625\n  condition: selection | count() by IpAddress, TargetUserName >= 5\n  timeframe: 5m\nlevel: high\ntags:\n  - attack.credential_access\n  - attack.t1110.001",
+      "sigma": "title: Windows Failed Logon\nid: 00000000-0000-4000-8000-000000000001\nstatus: test\ndescription: Base event for Windows account brute-force correlation.\nlogsource:\n  product: windows\n  service: security\ndetection:\n  selection:\n    EventID: 4625\n  condition: selection\nlevel: high\n---\ntitle: Windows Account Brute Force Attempts\nid: 10000000-0000-4000-8000-000000000001\nstatus: test\ncorrelation:\n  type: event_count\n  rules:\n    - 00000000-0000-4000-8000-000000000001\n  group-by:\n    - IpAddress\n    - TargetUserName\n  timespan: 5m\n  condition:\n    gte: 5\nlevel: high\ntags:\n  - attack.credential_access\n  - attack.t1110.001",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=windows EventCode=4625\n| bin _time span=5m\n| stats count as failures values(WorkstationName) as hosts values(LogonType) as logon_types by _time IpAddress TargetUserName\n| where failures >= 5"
@@ -87,7 +87,7 @@
         "bytes_out",
         "host"
       ],
-      "sigma": "title: Network Denial of Service Traffic Spike\nid: sentinel-002\nstatus: test\ndescription: At least 100 connection attempts from one source to one destination within one minute.\nlogsource:\n  category: firewall\ndetection:\n  selection:\n    event_type: network_connection\n  condition: selection | count() by source_ip, destination_ip >= 100\n  timeframe: 1m\nlevel: high\ntags:\n  - attack.impact\n  - attack.t1498.001",
+      "sigma": "title: Network Connection Attempt\nid: 00000000-0000-4000-8000-000000000002\nstatus: test\ndescription: Base network connection event for DoS volume correlation.\nlogsource:\n  category: network_connection\ndetection:\n  selection:\n    event_type: network_connection\n  condition: selection\nlevel: high\n---\ntitle: Network Denial of Service Traffic Spike\nid: 10000000-0000-4000-8000-000000000002\nstatus: test\ncorrelation:\n  type: event_count\n  rules:\n    - 00000000-0000-4000-8000-000000000002\n  group-by:\n    - source_ip\n    - destination_ip\n  timespan: 1m\n  condition:\n    gte: 100\nlevel: high\ntags:\n  - attack.impact\n  - attack.t1498.001",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=network event_type=network_connection\n| bin _time span=1m\n| stats count as attempts values(destination_port) as ports by _time source_ip destination_ip\n| where attempts >= 100"
@@ -145,7 +145,7 @@
         "group_name",
         "action"
       ],
-      "sigma": "title: User Added to Local Administrators Group\nid: sentinel-003\nstatus: test\ndescription: A member was added to the local Administrators group.\nlogsource:\n  product: windows\n  service: security\ndetection:\n  selection:\n    EventID: 4732\n    TargetUserName|contains: Administrators\n  condition: selection\nlevel: high\ntags:\n  - attack.persistence\n  - attack.t1098",
+      "sigma": "title: User Added to Local Administrators Group\nid: 00000000-0000-4000-8000-000000000003\nstatus: test\ndescription: A member was added to the local Administrators group.\nlogsource:\n  product: windows\n  service: security\ndetection:\n  selection:\n    EventID: 4732\n    TargetUserName|contains: Administrators\n  condition: selection\nlevel: high\ntags:\n  - attack.persistence\n  - attack.t1098",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=windows EventCode=4732\n| where like(TargetUserName,\"%Administrators%\") OR TargetSid=\"S-1-5-32-544\"\n| table _time Computer SubjectUserName MemberName TargetUserName TargetSid"
@@ -198,7 +198,7 @@
         "location",
         "user_agent"
       ],
-      "sigma": "title: Entra ID Password Spray\nid: sentinel-004\nstatus: test\ndescription: Failed sign-ins from one IP against five or more distinct users in ten minutes.\nlogsource:\n  product: azure\n  service: signinlogs\ndetection:\n  selection:\n    ResultType: 50126\n  condition: selection | count(userPrincipalName) by IPAddress >= 5\n  timeframe: 10m\nlevel: high\ntags:\n  - attack.credential_access\n  - attack.t1110.003",
+      "sigma": "title: Entra ID Failed Sign In\nid: 00000000-0000-4000-8000-000000000004\nstatus: test\ndescription: Base event for Entra ID password-spray correlation.\nlogsource:\n  product: azure\n  service: signinlogs\ndetection:\n  selection:\n    ResultType: 50126\n  condition: selection\nlevel: high\n---\ntitle: Entra ID Password Spray\nid: 10000000-0000-4000-8000-000000000004\nstatus: test\ncorrelation:\n  type: value_count\n  rules:\n    - 00000000-0000-4000-8000-000000000004\n  group-by:\n    - IPAddress\n  timespan: 10m\n  condition:\n    gte: 5\n  field: userPrincipalName\nlevel: high\ntags:\n  - attack.credential_access\n  - attack.t1110.003",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=entra sourcetype=azure:aad:signinLogs ResultType=50126\n| bin _time span=10m\n| stats dc(userPrincipalName) as targeted_users values(userPrincipalName) as users count as failures by _time IPAddress\n| where targeted_users >= 5"
@@ -260,7 +260,7 @@
         "correlation_id",
         "ip_address"
       ],
-      "sigma": "title: Entra ID Privileged Role Assignment\nid: sentinel-005\nstatus: test\ndescription: A privileged Entra directory role is assigned to a user.\nlogsource:\n  product: azure\n  service: auditlogs\ndetection:\n  selection_activity:\n    ActivityDisplayName:\n      - Add member to role\n      - Add eligible member to role\n      - Add scoped member to role\n  selection_role:\n    TargetResources{}.displayName:\n      - Global Administrator\n      - Privileged Role Administrator\n      - Security Administrator\n      - Exchange Administrator\n  condition: selection_activity and selection_role\nlevel: critical\ntags:\n  - attack.persistence\n  - attack.t1098.003",
+      "sigma": "title: Entra ID Privileged Role Assignment\nid: 00000000-0000-4000-8000-000000000005\nstatus: test\ndescription: A privileged Entra directory role is assigned to a user.\nlogsource:\n  product: azure\n  service: auditlogs\ndetection:\n  selection_activity:\n    ActivityDisplayName:\n      - Add member to role\n      - Add eligible member to role\n      - Add scoped member to role\n  selection_role:\n    TargetResources{}.displayName:\n      - Global Administrator\n      - Privileged Role Administrator\n      - Security Administrator\n      - Exchange Administrator\n  condition: selection_activity and selection_role\nlevel: critical\ntags:\n  - attack.persistence\n  - attack.t1098.003",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=entra sourcetype=azure:aad:audit\n| search ActivityDisplayName IN (\"Add member to role\",\"Add eligible member to role\",\"Add scoped member to role\")\n| search TargetRole IN (\"Global Administrator\",\"Privileged Role Administrator\",\"Security Administrator\",\"Exchange Administrator\")\n| table _time InitiatedBy TargetUser TargetRole ActivityDisplayName Result"
@@ -323,7 +323,7 @@
         "host",
         "user"
       ],
-      "sigma": "title: Outbound Connection to Uncommon Administrative Port\nid: sentinel-006\nstatus: test\ndescription: An endpoint initiates an outbound connection to a sensitive remote administration or database port.\nlogsource:\n  category: network_connection\ndetection:\n  selection:\n    Initiated: true\n    DestinationPort:\n      - 22\n      - 23\n      - 3389\n      - 5900\n      - 5985\n      - 5986\n      - 1433\n      - 3306\n  condition: selection\nlevel: medium\ntags:\n  - attack.lateral_movement\n  - attack.t1021",
+      "sigma": "title: Outbound Connection to Uncommon Administrative Port\nid: 00000000-0000-4000-8000-000000000006\nstatus: test\ndescription: An endpoint initiates an outbound connection to a sensitive remote administration or database port.\nlogsource:\n  category: network_connection\ndetection:\n  selection:\n    Initiated: true\n    DestinationPort:\n      - 22\n      - 23\n      - 3389\n      - 5900\n      - 5985\n      - 5986\n      - 1433\n      - 3306\n  condition: selection\nlevel: medium\ntags:\n  - attack.lateral_movement\n  - attack.t1021",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=network direction=outbound Initiated=true\n| where destination_port IN (22,23,3389,5900,5985,5986,1433,3306)\n| table _time source_ip destination_ip destination_port protocol process_name host user"
@@ -376,7 +376,7 @@
         "response_code",
         "host"
       ],
-      "sigma": "title: Potential DNS Tunnelling via Long Queries\nid: sentinel-007\nstatus: test\ndescription: Ten DNS queries longer than 100 characters for a domain within five minutes.\nlogsource:\n  category: dns\ndetection:\n  selection:\n    QueryLength|gt: 100\n  filter:\n    QueryType: PTR\n  condition: selection and not filter | count() by src_ip, query_domain >= 10\n  timeframe: 5m\nlevel: high\ntags:\n  - attack.command_and_control\n  - attack.t1071.004",
+      "sigma": "title: Long DNS Query\nid: 00000000-0000-4000-8000-000000000007\nstatus: test\ndescription: Base DNS query event for tunnelling detection.\nlogsource:\n  category: dns\ndetection:\n  selection:\n    QueryLength|gt: 100\n  filter:\n    QueryType: PTR\n  condition: selection and not filter\nlevel: high\n---\ntitle: Potential DNS Tunnelling via Long Queries\nid: 10000000-0000-4000-8000-000000000007\nstatus: test\ncorrelation:\n  type: event_count\n  rules:\n    - 00000000-0000-4000-8000-000000000007\n  group-by:\n    - src_ip\n    - query_domain\n  timespan: 5m\n  condition:\n    gte: 10\nlevel: high\ntags:\n  - attack.command_and_control\n  - attack.t1071.004",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=dns query_length>100 query_type!=PTR\n| bin _time span=5m\n| stats count as long_queries values(query_name) as examples by _time source_ip query_domain\n| where long_queries >= 10"
@@ -430,7 +430,7 @@
         "host",
         "process_name"
       ],
-      "sigma": "title: Unusually Large Outbound Data Transfer\nid: sentinel-008\nstatus: test\ndescription: A single outbound network event transfers more than 100 MiB.\nlogsource:\n  category: network_connection\ndetection:\n  selection:\n    Direction: outbound\n    BytesSent|gt: 104857600\n  condition: selection\nlevel: high\ntags:\n  - attack.exfiltration\n  - attack.t1041",
+      "sigma": "title: Unusually Large Outbound Data Transfer\nid: 00000000-0000-4000-8000-000000000008\nstatus: test\ndescription: A single outbound network event transfers more than 100 MiB.\nlogsource:\n  category: network_connection\ndetection:\n  selection:\n    Direction: outbound\n    BytesSent|gt: 104857600\n  condition: selection\nlevel: high\ntags:\n  - attack.exfiltration\n  - attack.t1041",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=network direction=outbound bytes_out>104857600\n| eval bytes_out_mb=round(bytes_out/1024/1024,2)\n| table _time source_ip destination_ip destination_port bytes_out_mb protocol host process_name"
@@ -490,7 +490,7 @@
         "host",
         "user"
       ],
-      "sigma": "title: PowerShell Encoded Command Execution\nid: sentinel-009\nstatus: test\ndescription: PowerShell is launched with an encoded-command argument.\nlogsource:\n  product: windows\n  category: process_creation\ndetection:\n  selection_image:\n    Image|endswith:\n      - '\\powershell.exe'\n      - '\\pwsh.exe'\n  selection_cli:\n    CommandLine|contains:\n      - ' -enc '\n      - ' -encodedcommand '\n  condition: selection_image and selection_cli\nlevel: high\ntags:\n  - attack.execution\n  - attack.t1059.001",
+      "sigma": "title: PowerShell Encoded Command Execution\nid: 00000000-0000-4000-8000-000000000009\nstatus: test\ndescription: PowerShell is launched with an encoded-command argument.\nlogsource:\n  product: windows\n  category: process_creation\ndetection:\n  selection_image:\n    Image|endswith:\n      - '\\powershell.exe'\n      - '\\pwsh.exe'\n  selection_cli:\n    CommandLine|contains:\n      - ' -enc '\n      - ' -encodedcommand '\n  condition: selection_image and selection_cli\nlevel: high\ntags:\n  - attack.execution\n  - attack.t1059.001",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=sysmon EventCode=1 (Image=\"*\\\\powershell.exe\" OR Image=\"*\\\\pwsh.exe\")\n(CommandLine=\"* -enc *\" OR CommandLine=\"* -encodedcommand *\")\n| table _time Computer User ParentImage Image CommandLine"
@@ -563,7 +563,7 @@
         "host",
         "user"
       ],
-      "sigma": "title: Transfer Utility Launched from Temporary Directory\nid: sentinel-010\nstatus: test\ndescription: A transfer or archive utility executes from a temporary directory.\nlogsource:\n  product: windows\n  category: process_creation\ndetection:\n  selection_image:\n    Image|endswith:\n      - '\\7z.exe'\n      - '\\7za.exe'\n      - '\\rar.exe'\n      - '\\curl.exe'\n      - '\\wget.exe'\n  selection_temp:\n    Image|contains:\n      - '\\Temp\\'\n      - '\\AppData\\Local\\Temp\\'\n  condition: selection_image and selection_temp\nlevel: medium\ntags:\n  - attack.command_and_control\n  - attack.t1105",
+      "sigma": "title: Transfer Utility Launched from Temporary Directory\nid: 00000000-0000-4000-8000-000000000010\nstatus: test\ndescription: A transfer or archive utility executes from a temporary directory.\nlogsource:\n  product: windows\n  category: process_creation\ndetection:\n  selection_image:\n    Image|endswith:\n      - '\\7z.exe'\n      - '\\7za.exe'\n      - '\\rar.exe'\n      - '\\curl.exe'\n      - '\\wget.exe'\n  selection_temp:\n    Image|contains:\n      - '\\Temp\\'\n      - '\\AppData\\Local\\Temp\\'\n  condition: selection_image and selection_temp\nlevel: medium\ntags:\n  - attack.command_and_control\n  - attack.t1105",
       "spl": {
         "label": "Splunk SPL",
         "query": "index=sysmon EventCode=1\n(Image=\"*\\\\7z.exe\" OR Image=\"*\\\\7za.exe\" OR Image=\"*\\\\rar.exe\" OR Image=\"*\\\\curl.exe\" OR Image=\"*\\\\wget.exe\")\n(Image=\"*\\\\Temp\\\\*\" OR Image=\"*/tmp/*\" OR Image=\"*\\\\AppData\\\\Local\\\\Temp\\\\*\")\n| table _time Computer User ParentImage Image CommandLine"
