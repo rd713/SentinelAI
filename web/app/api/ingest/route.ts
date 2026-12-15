@@ -33,8 +33,10 @@ function normalize(record: EventRecord, index: number): EventRecord {
   if (!timestamp || Number.isNaN(parsed.getTime())) throw new Error("timestamp must be a valid ISO-8601 date/time");
 
   const rawType = String(get("event_type", "eventType", "EventType") ?? "");
-  const type = sysmon && eventId === "1" ? "process_start" :
-    rawType.toLowerCase().replace(/[\s-]+/g, "_");
+  const type = eventId === "1" ? "process_start" :
+    eventId === "4625" ? "windows_logon" :
+    (eventId === "4732" || eventId === "4733") ? "windows_group_change" :
+    rawType.toLowerCase().replace(/[\\s-]+/g, "_");
   const imagePath = String(get("image_path", "Image", "ExecutablePath") ?? "");
   const rawProcessName = String(get("process_name", "ProcessName") ?? imagePath);
   const processName = rawProcessName.split(/[\\/]/).filter(Boolean).pop() ?? "";
@@ -46,8 +48,8 @@ function normalize(record: EventRecord, index: number): EventRecord {
   if (!sysmon && (!record.event_id || !record.event_type)) {
     throw new Error("record must contain event_id, timestamp and event_type (or be a Sysmon Event ID 1 record)");
   }
-  if (sysmon && eventId !== "1" && !rawType) {
-    throw new Error("Sysmon upload currently supports Event ID 1 (Process Create); other event IDs need an adapter");
+  if (sysmon && !["1", "4625", "4732", "4733"].includes(eventId) && !rawType) {
+    throw new Error("Structured Windows event uploads currently support Event IDs 1, 4625, 4732 and 4733; other event IDs need an adapter");
   }
 
   return {
@@ -60,55 +62,86 @@ function normalize(record: EventRecord, index: number): EventRecord {
     command_line: commandLine, parent_process: parent,
     process_guid: String(get("ProcessGuid", "process_guid") ?? ""),
     process_id: String(get("ProcessId", "process_id") ?? ""),
+    event_code: String(get("event_code", "EventID") ?? eventId),
+    source_ip: String(get("source_ip", "IpAddress", "SourceIp", "SourceIP") ?? ""),
+    target_user: String(get("target_user", "TargetUserName", "TargetUserPrincipalName") ?? ""),
+    group_name: String(get("group_name", "GroupName", "TargetUserName", "TargetSid") ?? ""),
+    member_name: String(get("member_name", "MemberName") ?? ""),
+    subject_user: String(get("subject_user", "SubjectUserName") ?? ""),
   };
 }
 
 type DetectionDefinition = {
-  rule_id: string;
-  title: string;
-  description: string;
-  severity: string;
-  event_type: string;
-  mitre_technique: string;
-  match: {
-    process_names?: string[];
-    command_line_contains_any?: string[];
-    image_path_contains_any?: string[];
-  };
-  evidence_fields: string[];
+  rule_id: string; title: string; description: string; severity: string;
+  event_type: string; mitre_technique: string; evidence_fields: string[];
+  logic: { conditions: Array<{field:string;op:string;value:unknown}>; group_by?: string[]; threshold: number; window_minutes: number; distinct_field?: string };
 };
+
+function fieldValue(event: EventRecord, field: string): unknown {
+  return event[field] ?? ((event.fields as EventRecord | undefined)?.[field]);
+}
+
+function conditionMatches(event: EventRecord, condition: {field:string;op:string;value:unknown}): boolean {
+  const actual = fieldValue(event, condition.field);
+  const left = String(actual ?? "").toLowerCase();
+  const expected = condition.value;
+  if (condition.op === "equals") return left === String(expected).toLowerCase();
+  if (condition.op === "not_equals") return left !== String(expected).toLowerCase();
+  if (condition.op === "in") return Array.isArray(expected) && expected.some(value => left === String(value).toLowerCase());
+  if (condition.op === "contains") return left.includes(String(expected).toLowerCase());
+  if (condition.op === "contains_any") return Array.isArray(expected) && expected.some(value => left.includes(String(value).toLowerCase()));
+  if (condition.op === "greater_than") return Number(actual) > Number(expected);
+  return false;
+}
 
 function detect(events: EventRecord[]) {
   const alerts: EventRecord[] = [];
   const rules = detectionCatalogue.rules as DetectionDefinition[];
-  for (const event of events) {
-    for (const rule of rules) {
-      if (event.event_type !== rule.event_type) continue;
-      const process = String(event.process_name ?? "").toLowerCase();
-      const command = String(event.command_line ?? "").toLowerCase();
-      const image = String(event.image_path ?? "").toLowerCase();
-      const match = rule.match;
-      if (match.process_names?.length && !match.process_names.some(value => value.toLowerCase() === process)) continue;
-      if (match.command_line_contains_any?.length &&
-          !match.command_line_contains_any.some(value => command.includes(value.toLowerCase()))) continue;
-      if (match.image_path_contains_any?.length &&
-          !match.image_path_contains_any.some(value => image.includes(value.toLowerCase()))) continue;
-      const evidence: EventRecord = {};
-      for (const field of rule.evidence_fields) {
-        if (event[field] !== undefined && event[field] !== null) evidence[field] = event[field];
+  for (const rule of rules) {
+    const matched = events.filter(event =>
+      event.event_type === rule.event_type && rule.logic.conditions.every(condition => conditionMatches(event, condition))
+    );
+    const groups = new Map<string, EventRecord[]>();
+    for (const event of matched) {
+      const groupKey = (rule.logic.group_by ?? []).map(field => String(fieldValue(event, field) ?? "unknown")).join("|");
+      const key = (rule.logic.threshold || 1) <= 1 ? `${groupKey}|${String(event.event_id)}` : groupKey;
+      groups.set(key, [...(groups.get(key) ?? []), event]);
+    }
+    for (const [group, groupEvents] of Array.from(groups.entries())) {
+      const sorted = [...groupEvents].sort((a,b) => new Date(String(a.timestamp)).getTime() - new Date(String(b.timestamp)).getTime());
+      const threshold = rule.logic.threshold || 1;
+      for (let i=0; i<sorted.length; i++) {
+        const start = new Date(String(sorted[i].timestamp)).getTime();
+        const windowEvents = sorted.filter(event => {
+          const time = new Date(String(event.timestamp)).getTime();
+          return time >= start && time <= start + rule.logic.window_minutes * 60_000;
+        });
+        const count = rule.logic.distinct_field
+          ? new Set(windowEvents.map(event => String(fieldValue(event, rule.logic.distinct_field!) ?? ""))).size
+          : windowEvents.length;
+        if (count < threshold) continue;
+        const triggerEvents = windowEvents.slice(0, threshold);
+        const evidence: EventRecord = {
+          trigger_event_ids: triggerEvents.map(event => event.event_id),
+          trigger_count: count,
+          trigger_reason: rule.logic.distinct_field
+            ? `${count} distinct ${rule.logic.distinct_field} values within ${rule.logic.window_minutes} minutes`
+            : `${count} matching events within ${rule.logic.window_minutes} minutes`,
+          group
+        };
+        for (const field of rule.evidence_fields) {
+          const values = triggerEvents.map(event => fieldValue(event, field)).filter(value => value !== undefined && value !== null);
+          if (values.length) evidence[field] = values.length === 1 ? values[0] : values;
+        }
+        alerts.push({
+          alert_id: `${rule.rule_id}:${String(sorted[i].event_id)}`,
+          rule_id: rule.rule_id, title: rule.title, severity: rule.severity,
+          event_id: String(sorted[i].event_id), timestamp: sorted[i].timestamp,
+          host: sorted[i].host, user: sorted[i].user,
+          mitre_technique: rule.mitre_technique, evidence
+        });
+        break;
       }
-      alerts.push({
-        alert_id: `${rule.rule_id}:${event.event_id}`,
-        rule_id: rule.rule_id,
-        title: rule.title,
-        severity: rule.severity,
-        event_id: event.event_id,
-        timestamp: event.timestamp,
-        host: event.host,
-        user: event.user,
-        mitre_technique: rule.mitre_technique,
-        evidence
-      });
     }
   }
   return alerts;
