@@ -48,7 +48,7 @@ export default function IngestionPage() {
           <div style={{border:"1px dashed #b9c5d8",borderRadius:10,padding:"28px 18px",textAlign:"center",background:"#fafbfe"}}>
             <FileUp size={30} color="#6076d9"/>
             <p style={{fontWeight:600,marginBottom:6}}>Choose a JSON or JSONL log file</p>
-            <p style={{fontSize:11,color:"#8994a5",marginTop:0}}>Maximum 5 MB · Up to 10,000 records · Processed in memory</p>
+            <p style={{fontSize:11,color:"#8994a5",marginTop:0}}>Maximum 4 MB · Up to 10,000 records · Processed in memory</p>
             <input type="file" accept=".json,.jsonl,application/json,application/x-ndjson" onChange={e=>{setFile(e.target.files?.[0] ?? null);setResult(null);setError("");}} style={{maxWidth:"100%",marginTop:10}}/>
             {file && <p style={{fontSize:12,color:"#475467"}}>{file.name} · {(file.size/1024).toFixed(1)} KB</p>}
           </div>
