@@ -1,8 +1,10 @@
-"""Small deterministic detections with explicit, inspectable evidence."""
+"""Deterministic detections loaded from the shared JSON rule catalogue."""
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Iterable
 
 
@@ -35,48 +37,51 @@ class Alert:
         return asdict(self)
 
 
+def _catalogue_path() -> Path:
+    # The repository keeps one language-neutral catalogue used by both runtimes.
+    return Path(__file__).resolve().parents[2] / "web" / "lib" / "detection-rules.json"
+
+
+def _matches(event: dict[str, Any], match: dict[str, Any]) -> bool:
+    process = str(event.get("process_name", "")).lower()
+    command = str(event.get("command_line", "")).lower()
+    image = str(event.get("image_path", "")).lower()
+    process_names = [str(value).lower() for value in match.get("process_names", [])]
+    command_tokens = [str(value).lower() for value in match.get("command_line_contains_any", [])]
+    image_markers = [str(value).lower() for value in match.get("image_path_contains_any", [])]
+
+    if process_names and process not in process_names:
+        return False
+    if command_tokens and not any(token in command for token in command_tokens):
+        return False
+    if image_markers and not any(marker in image for marker in image_markers):
+        return False
+    return bool(process_names or command_tokens or image_markers)
+
+
 def default_rules() -> tuple[DetectionRule, ...]:
-    """Return the initial MVP rules; deliberately narrow to limit noise."""
-    return (
-        DetectionRule(
-            rule_id="SENTINEL-001",
-            title="PowerShell encoded command execution",
-            description="PowerShell was launched with an encoded-command switch.",
-            severity="high",
-            event_type="process_start",
-            mitre_technique="T1059.001",
-            predicate=lambda event: (
-                str(event.get("process_name", "")).lower() in {"powershell.exe", "pwsh.exe"}
-                and any(
-                    token in str(event.get("command_line", "")).lower()
-                    for token in (" -enc ", " -encodedcommand ", " -e ")
-                )
-            ),
-            evidence_fields=("process_name", "command_line", "parent_process", "host", "user"),
-        ),
-        DetectionRule(
-            rule_id="SENTINEL-002",
-            title="Suspicious archive utility launched from a temporary path",
-            description="An archive or transfer utility was executed from a temporary directory.",
-            severity="medium",
-            event_type="process_start",
-            mitre_technique="T1105",
-            predicate=lambda event: (
-                str(event.get("process_name", "")).lower() in {"7z.exe", "7za.exe", "rar.exe", "curl.exe"}
-                and any(
-                    marker in str(event.get("image_path", "")).lower()
-                    for marker in ("\\temp\\", "/tmp/", "\\appdata\\local\\temp\\")
-                )
-            ),
-            evidence_fields=("process_name", "image_path", "command_line", "host", "user"),
-        ),
-    )
+    """Load validated rule metadata and predicates from the shared catalogue."""
+    catalogue = json.loads(_catalogue_path().read_text(encoding="utf-8"))
+    rules = []
+    for definition in catalogue.get("rules", []):
+        match = definition.get("match", {})
+        rules.append(DetectionRule(
+            rule_id=definition["rule_id"],
+            title=definition["title"],
+            description=definition["description"],
+            severity=definition["severity"],
+            event_type=definition["event_type"],
+            mitre_technique=definition["mitre_technique"],
+            predicate=lambda event, criteria=match: _matches(event, criteria),
+            evidence_fields=tuple(definition.get("evidence_fields", [])),
+        ))
+    return tuple(rules)
 
 
 def run_detections(
     events: Iterable[dict[str, Any]], rules: Iterable[DetectionRule] | None = None
 ) -> list[Alert]:
-    """Evaluate rules and emit alerts that point to the exact source event."""
+    """Evaluate shared rules and emit alerts tied to exact source event IDs."""
     active_rules = tuple(rules) if rules is not None else default_rules()
     alerts: list[Alert] = []
     for event in events:
@@ -89,18 +94,16 @@ def run_detections(
                 if event.get(field) is not None
             }
             event_id = str(event["event_id"])
-            alerts.append(
-                Alert(
-                    alert_id=f"{rule.rule_id}:{event_id}",
-                    rule_id=rule.rule_id,
-                    title=rule.title,
-                    severity=rule.severity,
-                    event_id=event_id,
-                    timestamp=str(event["timestamp"]),
-                    host=event.get("host"),
-                    user=event.get("user"),
-                    mitre_technique=rule.mitre_technique,
-                    evidence=evidence,
-                )
-            )
+            alerts.append(Alert(
+                alert_id=f"{rule.rule_id}:{event_id}",
+                rule_id=rule.rule_id,
+                title=rule.title,
+                severity=rule.severity,
+                event_id=event_id,
+                timestamp=str(event["timestamp"]),
+                host=event.get("host"),
+                user=event.get("user"),
+                mitre_technique=rule.mitre_technique,
+                evidence=evidence,
+            ))
     return alerts
