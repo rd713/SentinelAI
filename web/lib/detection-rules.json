@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "description": "Shared, deterministic detection definitions consumed by the Python engine and web upload API.",
+  "rules": [
+    {
+      "rule_id": "SENTINEL-001",
+      "title": "PowerShell encoded command execution",
+      "description": "PowerShell was launched with an encoded-command switch.",
+      "severity": "high",
+      "event_type": "process_start",
+      "mitre_technique": "T1059.001",
+      "match": {
+        "process_names": [
+          "powershell.exe",
+          "pwsh.exe"
+        ],
+        "command_line_contains_any": [
+          " -enc ",
+          " -encodedcommand ",
+          " -e "
+        ]
+      },
+      "evidence_fields": [
+        "process_name",
+        "command_line",
+        "parent_process",
+        "host",
+        "user"
+      ]
+    },
+    {
+      "rule_id": "SENTINEL-002",
+      "title": "Suspicious archive utility launched from a temporary path",
+      "description": "An archive or transfer utility was executed from a temporary directory.",
+      "severity": "medium",
+      "event_type": "process_start",
+      "mitre_technique": "T1105",
+      "match": {
+        "process_names": [
+          "7z.exe",
+          "7za.exe",
+          "rar.exe",
+          "curl.exe"
+        ],
+        "image_path_contains_any": [
+          "\\\\temp\\\\",
+          "/tmp/",
+          "\\\\appdata\\\\local\\\\temp\\\\"
+        ]
+      },
+      "evidence_fields": [
+        "process_name",
+        "image_path",
+        "command_line",
+        "host",
+        "user"
+      ]
+    }
+  ]
+}
