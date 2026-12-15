@@ -43,9 +43,9 @@
           "curl.exe"
         ],
         "image_path_contains_any": [
-          "\\\\temp\\\\",
+          "\\temp\\",
           "/tmp/",
-          "\\\\appdata\\\\local\\\\temp\\\\"
+          "\\appdata\\local\\temp\\"
         ]
       },
       "evidence_fields": [
