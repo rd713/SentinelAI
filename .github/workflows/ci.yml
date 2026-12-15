@@ -51,6 +51,6 @@ jobs:
           curl -fsS http://localhost:3000/ingest >/dev/null
           response=$(curl -fsS -F "file=@../data/synthetic/sysmon-process-create.jsonl" http://localhost:3000/api/ingest)
           echo "$response" | jq -e '.events_loaded == 1 and .alerts_generated == 1 and .alerts[0].severity == "high" and .events[0].process_name == "powershell.exe" and .events[0].host == "LAB-WIN-01"'
-          printf '%s\\n' '{"event_id":"GOOD-1","timestamp":"2026-12-16T10:31:00Z","event_type":"process_start","process_name":"notepad.exe"}' '{"event_id":"BAD-1","timestamp":"not-a-date","event_type":"process_start"}' > /tmp/sentinelai-partial.jsonl
+          printf '%s\n' '{"event_id":"GOOD-1","timestamp":"2026-12-16T10:31:00Z","event_type":"process_start","process_name":"notepad.exe"}' '{"event_id":"BAD-1","timestamp":"not-a-date","event_type":"process_start"}' > /tmp/sentinelai-partial.jsonl
           response=$(curl -fsS -F "file=@/tmp/sentinelai-partial.jsonl" http://localhost:3000/api/ingest)
           echo "$response" | jq -e '.events_loaded == 1 and .invalid_records == 1 and .events[0].event_id == "GOOD-1"'
