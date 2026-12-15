@@ -75,8 +75,8 @@ export default function DetectionEngineeringPage() {
   const allEvents = useMemo(()=>[...baseEvents,...uploaded],[uploaded]);
   const scopedEvents = useMemo(()=>allEvents.filter(e=>{
     const t=new Date(String(e.timestamp)).getTime();
-    return (!start||t>=new Date(start).getTime())&&(!end||t<=new Date(end).getTime());
-  }),[allEvents,start,end]);
+    return (!appliedStart||t>=new Date(appliedStart).getTime())&&(!appliedEnd||t<=new Date(appliedEnd).getTime());
+  }),[allEvents,appliedStart,appliedEnd]);
   const detections = useMemo(()=>selected?evaluate(selected,scopedEvents):[],[selected,scopedEvents]);
   const totalDetections = useMemo(()=>rules.reduce((n,r)=>n+evaluate(r,scopedEvents).length,0),[scopedEvents]);
   async function copyQuery(){try{await navigator.clipboard.writeText(queryFor(selected,language));setCopied(true);window.setTimeout(()=>setCopied(false),1600);}catch{setCopied(false);}}
@@ -102,7 +102,7 @@ export default function DetectionEngineeringPage() {
           <pre className="rule-code"><code>{queryFor(selected,language)}</code></pre>
           <p className="query-note">{language==="Sigma"?"Sigma is the canonical rule format. Correlation thresholds are represented in the SentinelAI execution metadata; validate backend-specific Sigma correlation support before production use.":"Query translation is a starting point. Map field names and validate syntax against your Splunk, Microsoft Sentinel or Google SecOps data model before running it there."}</p>
           <div className="rules-section-title"><Clock3 size={15}/> RUN AGAINST A CUSTOM TIMEFRAME</div>
-          <div className="timeframe-controls"><label>From<input type="datetime-local" value={start} onChange={e=>{setStart(e.target.value);setHasRun(false);}}/></label><label>To<input type="datetime-local" value={end} onChange={e=>{setEnd(e.target.value);setHasRun(false);}}/></label><button onClick={()=>setHasRun(true)}><FlaskConical size={14}/> Run rule</button><button className="time-clear" onClick={()=>{setStart("");setEnd("");setHasRun(true);}}>All time</button></div>
+          <div className="timeframe-controls"><label>From<input type="datetime-local" value={start} onChange={e=>{setStart(e.target.value);setHasRun(false);}}/></label><label>To<input type="datetime-local" value={end} onChange={e=>{setEnd(e.target.value);setHasRun(false);}}/></label><button onClick={()=>{setAppliedStart(start);setAppliedEnd(end);setHasRun(true);}}><FlaskConical size={14}/> Run rule</button><button className="time-clear" onClick={()=>{setStart("");setEnd("");setAppliedStart("");setAppliedEnd("");setHasRun(true);}}>All time</button></div>
           {!hasRun&&<p className="query-note">Timeframe changed. Select “Run rule” to refresh the detections.</p>}
           <div className="rules-section-title"><Activity size={15}/> DETECTIONS ({detections.length})</div>
           {detections.length===0?<div className="no-detections">No detections for this rule in the selected timeframe. This does not prove the activity is benign.</div>:<div className="detection-results">{detections.map(d=><article className="detection-card" key={d.id}><div className="detection-card-head"><div><strong>{d.rule.title}</strong><small>{d.rule.rule_id} · {d.events.length} triggering event(s)</small></div><span className={"rule-severity "+d.rule.severity}>{d.rule.severity}</span></div><div className="trigger-reason"><b>WHY THIS FIRED</b><p>{d.reason}</p><small>Grouping: {d.group}</small></div>{d.events.map((event,i)=><div className="trigger-event" key={String(event.event_id??i)}><div><b>{String(event.event_id??"event")}</b><span>{String(event.timestamp??"")}</span></div><div className="trigger-evidence">{selected.evidence_fields.map(field=><div key={field}><small>{field}</small><code>{formatValue(getField(event,field))}</code></div>)}</div></div>)}</article>)}</div>}
