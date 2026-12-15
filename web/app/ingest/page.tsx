@@ -26,7 +26,8 @@ export default function IngestionPage() {
       const response = await fetch("/api/ingest", { method: "POST", body });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Upload failed");
-      setResult(data as Result);\n      try { sessionStorage.setItem("sentinelai.uploadedEvents", JSON.stringify(data.events)); } catch { setError("Upload completed, but this browser could not retain the events for the Detection Rules workspace. Try a smaller file."); }
+      setResult(data as Result);
+      try { sessionStorage.setItem("sentinelai.uploadedEvents", JSON.stringify(data.events)); } catch { setError("Upload completed, but this browser could not retain the events for the Detection Rules workspace. Try a smaller file."); }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally { setBusy(false); }
