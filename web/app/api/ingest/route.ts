@@ -33,8 +33,10 @@ function normalize(record: EventRecord, index: number): EventRecord {
   if (!timestamp || Number.isNaN(parsed.getTime())) throw new Error("timestamp must be a valid ISO-8601 date/time");
 
   const rawType = String(get("event_type", "eventType", "EventType") ?? "");
-  const type = sysmon && eventId === "1" ? "process_start" :
-    rawType.toLowerCase().replace(/[\s-]+/g, "_");
+  const type = eventId === "1" ? "process_start" :
+    eventId === "4625" ? "windows_logon" :
+    (eventId === "4732" || eventId === "4733") ? "windows_group_change" :
+    rawType.toLowerCase().replace(/[\\s-]+/g, "_");
   const imagePath = String(get("image_path", "Image", "ExecutablePath") ?? "");
   const rawProcessName = String(get("process_name", "ProcessName") ?? imagePath);
   const processName = rawProcessName.split(/[\\/]/).filter(Boolean).pop() ?? "";
