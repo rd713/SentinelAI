@@ -26,7 +26,7 @@ export default function IngestionPage() {
       const response = await fetch("/api/ingest", { method: "POST", body });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Upload failed");
-      setResult(data as Result);
+      setResult(data as Result);\n      try { sessionStorage.setItem("sentinelai.uploadedEvents", JSON.stringify(data.events)); } catch { setError("Upload completed, but this browser could not retain the events for the Detection Rules workspace. Try a smaller file."); }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally { setBusy(false); }
@@ -83,7 +83,7 @@ export default function IngestionPage() {
           </section>
           {result.errors.length>0 && <section style={{background:"#fff",border:"1px solid #f0d7aa",borderRadius:10,padding:18,marginTop:12}}><b style={{fontSize:12,color:"#8a5b13"}}>Records needing attention</b>{result.errors.map((e,i)=><p key={i} style={{fontSize:11,color:"#8a5b13",margin:"8px 0 0"}}>{e}</p>)}</section>}
           <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:20,marginTop:12}}>
-            <h2 style={{font:"700 14px Manrope",marginTop:0}}>Detection results</h2>
+            <h2 style={{font:"700 14px Manrope",marginTop:0}}>Detection results</h2><p style={{fontSize:11,color:"#667085"}}>Uploaded events are also available to the Detection Rules workspace for this browser session. <a href="/detections" style={{color:"#405fe0"}}>Open rule catalogue →</a></p>
             {result.alerts.length===0 ? <p style={{fontSize:12,color:"#667085"}}>No matching detections. This does not establish that the uploaded activity is benign.</p> : result.alerts.map((a,i)=><div key={String(a.alert_id??i)} style={{borderTop:"1px solid #edf0f4",padding:"13px 0"}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><b style={{fontSize:12}}>{String(a.title)}</b><span style={{fontSize:10,color:a.severity==="high"?"#b42318":"#9a6700",fontWeight:700}}>{String(a.severity).toUpperCase()}</span></div>
               <p style={{fontSize:10,color:"#8994a5"}}>{String(a.alert_id)} · event {String(a.event_id)} · {String(a.host||"unknown host")} · ATT&CK {String(a.mitre_technique)}</p>
