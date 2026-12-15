@@ -13,7 +13,7 @@
       "logic": {
         "conditions": [
           {
-            "field": "event_id",
+            "field": "event_code",
             "op": "equals",
             "value": "4625"
           }
@@ -113,7 +113,7 @@
       "logic": {
         "conditions": [
           {
-            "field": "event_id",
+            "field": "event_code",
             "op": "in",
             "value": [
               "4732",
