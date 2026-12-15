@@ -3,7 +3,7 @@
   "description": "Sigma-first detection catalogue. Each rule includes normalized SentinelAI execution logic and SIEM query translations. Query translations are starting points and require field mapping to the target SIEM schema.",
   "rules": [
     {
-      "rule_id": "SENTINEL-001",
+      "rule_id": "SOC_BruteForce_T1110.001",
       "title": "Windows account brute-force attempts",
       "description": "Detect repeated failed Windows logons from one source against one account.",
       "severity": "high",
@@ -50,7 +50,7 @@
       "match": {}
     },
     {
-      "rule_id": "SENTINEL-002",
+      "rule_id": "SOC_NetworkDoS_T1498.001",
       "title": "Network denial-of-service traffic spike",
       "description": "Identify a source generating an abnormal burst of network connection attempts to one destination.",
       "severity": "high",
@@ -103,7 +103,7 @@
       "match": {}
     },
     {
-      "rule_id": "SENTINEL-003",
+      "rule_id": "SOC_LocalAdminPrivilege_T1098",
       "title": "User added to local Administrators group",
       "description": "Detect membership changes that grant a user local administrator privileges.",
       "severity": "high",
@@ -160,7 +160,7 @@
       "match": {}
     },
     {
-      "rule_id": "SENTINEL-004",
+      "rule_id": "SOC_EntraPasswordSpray_T1110.003",
       "title": "Entra ID password spray activity",
       "description": "Detect failed Entra ID sign-ins from one IP against multiple distinct user accounts.",
       "severity": "high",
@@ -213,7 +213,7 @@
       "match": {}
     },
     {
-      "rule_id": "SENTINEL-005",
+      "rule_id": "SOC_EntraPrivilegedRoleAssignment_T1098.003",
       "title": "Entra ID privileged role assignment",
       "description": "Detect assignment of a privileged directory role, including Global Administrator.",
       "severity": "critical",
@@ -275,7 +275,7 @@
       "match": {}
     },
     {
-      "rule_id": "SENTINEL-006",
+      "rule_id": "SOC_OutboundAdminPort_T1021",
       "title": "Outbound connection to uncommon administrative port",
       "description": "Flag outbound connections to remote administration or database ports from an endpoint.",
       "severity": "medium",
@@ -338,7 +338,7 @@
       "match": {}
     },
     {
-      "rule_id": "SENTINEL-007",
+      "rule_id": "SOC_DNSTunneling_T1071.004",
       "title": "Potential DNS tunnelling",
       "description": "Detect unusually long DNS queries, which can indicate data encoded into DNS labels.",
       "severity": "high",
@@ -391,7 +391,7 @@
       "match": {}
     },
     {
-      "rule_id": "SENTINEL-008",
+      "rule_id": "SOC_DataExfiltration_T1041",
       "title": "Unusually large outbound data transfer",
       "description": "Detect a single outbound network event transferring more than 100 MB.",
       "severity": "high",
@@ -445,7 +445,7 @@
       "match": {}
     },
     {
-      "rule_id": "SENTINEL-009",
+      "rule_id": "SOC_PowerShellEncodedCommand_T1059.001",
       "title": "PowerShell encoded command execution",
       "description": "PowerShell was launched with an encoded-command switch.",
       "severity": "high",
@@ -515,7 +515,7 @@
       }
     },
     {
-      "rule_id": "SENTINEL-010",
+      "rule_id": "SOC_TransferUtilityTempPath_T1105",
       "title": "Transfer utility launched from temporary directory",
       "description": "A download or archive utility executes from a user-writable temporary path.",
       "severity": "medium",
