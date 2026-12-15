@@ -4,7 +4,7 @@
 
 SentinelAI is an evidence-grounded SOC workflow portfolio project. It ingests safe synthetic security telemetry, runs transparent detections, correlates related alerts, and produces analyst-reviewable investigation output.
 
-> **Status:** MVP foundation and manual Sysmon upload are implemented. Shared detection catalogue integration is in progress on a feature branch.
+> **Status:** Source-aware CSV/JSON/JSONL ingestion for selected Sysmon, Windows Security, Zeek, Suricata and network-flow exports is under validation on a feature branch.
 
 ## Current MVP
 
