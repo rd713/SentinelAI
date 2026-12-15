@@ -68,6 +68,8 @@ export default function DetectionEngineeringPage() {
   const [uploaded,setUploaded] = useState<EventRecord[]>([]);
   const [start,setStart] = useState("");
   const [end,setEnd] = useState("");
+  const [appliedStart,setAppliedStart] = useState("");
+  const [appliedEnd,setAppliedEnd] = useState("");
   const [hasRun,setHasRun] = useState(true);
   useEffect(()=>{try{const raw=sessionStorage.getItem("sentinelai.uploadedEvents");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setUploaded(parsed);}}catch{}},[]);
   const selected = rules.find(r=>r.rule_id===selectedId) ?? rules[0];
