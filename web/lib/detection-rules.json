@@ -46,7 +46,8 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule windows_account_bruteforce {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Five failed logons for one account from one source in five minutes\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"USER_LOGIN\"\n    $e.security_result.action = \"BLOCK\"\n    $e.principal.ip = $ip\n    $e.target.user.userid = $user\n  match:\n    $ip, $user over 5m\n  condition:\n    #e >= 5\n}"
-      }
+      },
+      "match": {}
     },
     {
       "rule_id": "SENTINEL-002",
@@ -98,7 +99,8 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule network_dos_traffic_spike {\n  meta:\n    author = \"SentinelAI\"\n    description = \"At least 100 network attempts from one source to one destination in one minute\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"NETWORK_CONNECTION\"\n    $e.principal.ip = $src\n    $e.target.ip = $dst\n  match:\n    $src, $dst over 1m\n  condition:\n    #e >= 100\n}"
-      }
+      },
+      "match": {}
     },
     {
       "rule_id": "SENTINEL-003",
@@ -155,7 +157,8 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule local_administrators_group_change {\n  meta:\n    author = \"SentinelAI\"\n    description = \"User added to the local Administrators group\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"GROUP_MODIFICATION\"\n    $e.target.group.name = /Administrators/i\n    $e.security_result.action = \"ALLOW\"\n    $host = $e.principal.hostname\n    $member = $e.target.user.userid\n  match:\n    $host, $member over 10m\n  condition:\n    $e\n}"
-      }
+      },
+      "match": {}
     },
     {
       "rule_id": "SENTINEL-004",
@@ -207,7 +210,8 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule entra_password_spray {\n  meta:\n    author = \"SentinelAI\"\n    description = \"One source IP fails sign-in against five distinct users in ten minutes\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"USER_LOGIN\"\n    $e.security_result.action = \"BLOCK\"\n    $e.principal.ip = $ip\n    $e.target.user.userid = $user\n  match:\n    $ip over 10m\n  outcome:\n    $distinct_users = count_distinct($user)\n  condition:\n    $distinct_users >= 5\n}"
-      }
+      },
+      "match": {}
     },
     {
       "rule_id": "SENTINEL-005",
@@ -268,7 +272,8 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule entra_privileged_role_assignment {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Privileged Entra role assigned to a user\"\n    severity = \"CRITICAL\"\n  events:\n    $e.metadata.event_type = \"USER_CHANGE_PERMISSIONS\"\n    $e.target.resource.name = /Global Administrator|Privileged Role Administrator|Security Administrator|Exchange Administrator/i\n    $e.security_result.action = \"ALLOW\"\n  condition:\n    $e\n}"
-      }
+      },
+      "match": {}
     },
     {
       "rule_id": "SENTINEL-006",
@@ -330,7 +335,8 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule outbound_admin_port_connection {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Outbound connection to a remote administration or database port\"\n    severity = \"MEDIUM\"\n  events:\n    $e.metadata.event_type = \"NETWORK_CONNECTION\"\n    $e.network.direction = \"OUTBOUND\"\n    $e.target.port = /22|23|3389|5900|5985|5986|1433|3306/\n  condition:\n    $e\n}"
-      }
+      },
+      "match": {}
     },
     {
       "rule_id": "SENTINEL-007",
@@ -382,7 +388,8 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule potential_dns_tunneling {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Repeated unusually long DNS queries from one client\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"NETWORK_DNS\"\n    $e.network.dns.questions.name = $q\n    $e.principal.ip = $src\n    re.regex($q, r\".{100,}\")\n  match:\n    $src over 5m\n  condition:\n    #e >= 10\n}"
-      }
+      },
+      "match": {}
     },
     {
       "rule_id": "SENTINEL-008",
@@ -435,7 +442,8 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule large_outbound_transfer {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Single outbound network event sends more than 100 MiB\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"NETWORK_CONNECTION\"\n    $e.network.direction = \"OUTBOUND\"\n    $e.network.sent_bytes > 104857600\n  condition:\n    $e\n}"
-      }
+      },
+      "match": {}
     },
     {
       "rule_id": "SENTINEL-009",
@@ -494,6 +502,17 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule powershell_encoded_command {\n  meta:\n    author = \"SentinelAI\"\n    description = \"PowerShell launched with an encoded command argument\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"PROCESS_LAUNCH\"\n    $e.target.process.file.full_path = /\\\\(powershell|pwsh)\\.exe$/ nocase\n    $e.target.process.command_line = / -enc(odedcommand)? / nocase\n  condition:\n    $e\n}"
+      },
+      "match": {
+        "process_names": [
+          "powershell.exe",
+          "pwsh.exe"
+        ],
+        "command_line_contains_any": [
+          " -enc ",
+          " -encodedcommand ",
+          " -e "
+        ]
       }
     },
     {
@@ -556,6 +575,20 @@
       "yara_l": {
         "label": "Google SecOps YARA-L",
         "query": "rule transfer_utility_from_temp {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Transfer or archive utility launched from a temporary path\"\n    severity = \"MEDIUM\"\n  events:\n    $e.metadata.event_type = \"PROCESS_LAUNCH\"\n    $e.target.process.file.full_path = /\\\\(7z|7za|rar|curl|wget)\\.exe$/ nocase\n    $e.target.process.file.full_path = /\\\\Temp\\\\|\\/tmp\\// nocase\n  condition:\n    $e\n}"
+      },
+      "match": {
+        "process_names": [
+          "7z.exe",
+          "7za.exe",
+          "rar.exe",
+          "curl.exe",
+          "wget.exe"
+        ],
+        "image_path_contains_any": [
+          "\\temp\\",
+          "/tmp/",
+          "\\appdata\\local\\temp\\"
+        ]
       }
     }
   ]
