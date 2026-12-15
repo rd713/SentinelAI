@@ -3,7 +3,7 @@ name: SentinelAI CI
 on:
   push:
     branches:
-      - feat/telemetry-detection-mvp
+      - '**'
   pull_request:
     branches:
       - main
