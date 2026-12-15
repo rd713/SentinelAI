@@ -41,7 +41,7 @@ function evaluate(rule:Rule, events:EventRecord[]):Detection[] {
     groups.set(key,[...(groups.get(key) ?? []),event]);
   }
   const output:Detection[] = [];
-  for (const [key, groupEvents] of groups) {
+  for (const [key, groupEvents] of Array.from(groups.entries())) {
     const sorted = [...groupEvents].sort((a,b)=>new Date(String(a.timestamp)).getTime()-new Date(String(b.timestamp)).getTime());
     const windowMs = rule.logic.window_minutes * 60_000;
     for (let i=0;i<sorted.length;i++) {
