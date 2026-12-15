@@ -37,7 +37,7 @@ export default function Dashboard() {
         <div className="brand"><div className="brand-mark"><Shield size={19}/></div><div><strong>Sentinel<span>AI</span></strong><small>SECURITY OPERATIONS</small></div></div>
         <div className="workspace-label">WORKSPACE</div>
         <nav>
-          <button className={tab === "Overview" ? "nav-item active" : "nav-item"} onClick={() => setTab("Overview")}><LayoutDashboard size={17}/> Overview</button>
+          <button className={tab === "Overview" ? "nav-item active" : "nav-item"} onClick={() => setTab("Overview")}><LayoutDashboard size={17}/> Overview</button>\n          <a href="/ingest" className="nav-item" style={{textDecoration:"none"}}><FileSearch size={17}/> Real log ingestion</a>
           <button className={tab === "Incidents" ? "nav-item active" : "nav-item"} onClick={() => setTab("Incidents")}><ShieldAlert size={17}/> Incidents <span className="nav-count">2</span></button>
           <button className={tab === "Detection rules" ? "nav-item active" : "nav-item"} onClick={() => setTab("Detection rules")}><Terminal size={17}/> Detection rules</button>
           <button className={tab === "Threat intelligence" ? "nav-item active" : "nav-item"} onClick={() => setTab("Threat intelligence")}><Network size={17}/> Threat intelligence</button>
@@ -48,7 +48,7 @@ export default function Dashboard() {
       <section className="main-area">
         <header className="topbar"><div className="breadcrumbs">Workspace <ChevronRight size={14}/> <b>{tab}</b></div><div className="top-actions"><span className="env-pill"><i/> SYNTHETIC DATA</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><div className="avatar small">RD</div></div></header>
         <div className="content">
-          <div className="page-heading"><div><div className="eyebrow">MONDAY, DECEMBER 1, 2026</div><h1>{tab === "Overview" ? "Security overview" : tab}</h1><p>Monitor detections, review evidence, and investigate suspicious activity.</p></div><button className="outline-button" onClick={() => {setQuery("");setSeverity("All severities");}}><Activity size={16}/> Refresh view</button></div>
+          <div className="page-heading"><div><div className="eyebrow">DEMO ENVIRONMENT · SAMPLE DATA</div><h1>{tab === "Overview" ? "Security overview" : tab}</h1><p>Monitor detections, review evidence, and investigate suspicious activity.</p></div><button className="outline-button" onClick={() => {setQuery("");setSeverity("All severities");}}><Activity size={16}/> Refresh view</button></div>
 
           <div className="metrics">
             <Metric label="Events ingested" value="5" note="Synthetic sample dataset" icon={<Activity size={18}/>} />
