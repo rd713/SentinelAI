@@ -34,11 +34,12 @@ function normalize(record: EventRecord, index: number): EventRecord {
   const rawType = String(get("event_type", "eventType", "EventType") ?? "");
   const type = sysmon && eventId === "1" ? "process_start" :
     rawType.toLowerCase().replace(/[\s-]+/g, "_");
-  const processName = String(get("process_name", "Image", "ProcessName") ?? "");
   const imagePath = String(get("image_path", "Image", "ExecutablePath") ?? "");
+  const rawProcessName = String(get("process_name", "ProcessName") ?? imagePath);
+  const processName = rawProcessName.split(/[\\/]/).filter(Boolean).pop() ?? "";
   const commandLine = String(get("command_line", "CommandLine", "cmdline") ?? "");
   const parent = String(get("parent_process", "ParentImage", "ParentProcessName") ?? "");
-  const host = String(get("host", "Computer", "Hostname", "hostname") ?? "");
+  const host = String(get("host", "Computer", "Hostname", "hostname") ?? system.Computer ?? "");
   const user = String(get("user", "User", "username", "SubjectUserName") ?? "");
 
   if (!sysmon && (!record.event_id || !record.event_type)) {
