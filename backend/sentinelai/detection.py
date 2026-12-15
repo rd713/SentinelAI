@@ -120,6 +120,8 @@ def run_detections(
         groups: dict[tuple[str, ...], list[dict[str, Any]]] = {}
         for event in candidates:
             key = tuple(str(_field(event, field) or "unknown") for field in group_fields)
+            if threshold <= 1:
+                key = (*key, str(event.get("event_id", "")))
             groups.setdefault(key, []).append(event)
 
         for key, group_events in groups.items():
