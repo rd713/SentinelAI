@@ -9,7 +9,8 @@
     "logon_type": 3,
     "status": "0xC000006D",
     "host": "WS-FIN-014",
-    "event_id_code": "4625"
+    "event_id_code": "4625",
+    "event_code": "4625"
   },
   {
     "event_id": "LAB-WIN-4625-2",
@@ -21,7 +22,8 @@
     "logon_type": 3,
     "status": "0xC000006D",
     "host": "WS-FIN-014",
-    "event_id_code": "4625"
+    "event_id_code": "4625",
+    "event_code": "4625"
   },
   {
     "event_id": "LAB-WIN-4625-3",
@@ -33,7 +35,8 @@
     "logon_type": 3,
     "status": "0xC000006D",
     "host": "WS-FIN-014",
-    "event_id_code": "4625"
+    "event_id_code": "4625",
+    "event_code": "4625"
   },
   {
     "event_id": "LAB-WIN-4625-4",
@@ -45,7 +48,8 @@
     "logon_type": 3,
     "status": "0xC000006D",
     "host": "WS-FIN-014",
-    "event_id_code": "4625"
+    "event_id_code": "4625",
+    "event_code": "4625"
   },
   {
     "event_id": "LAB-WIN-4625-5",
@@ -57,17 +61,19 @@
     "logon_type": 3,
     "status": "0xC000006D",
     "host": "WS-FIN-014",
-    "event_id_code": "4625"
+    "event_id_code": "4625",
+    "event_code": "4625"
   },
   {
-    "event_id": "4732",
+    "event_id": "LAB-ADMIN-01",
     "timestamp": "2026-12-15T10:07:00Z",
     "event_type": "windows_group_change",
     "host": "WS-OPS-01",
     "subject_user": "svc-deploy",
     "member_name": "temp.admin",
     "group_name": "Administrators",
-    "action": "member_added"
+    "action": "member_added",
+    "event_code": "4732"
   },
   {
     "event_id": "LAB-DOS-1",
