@@ -46,8 +46,8 @@ function normalize(record: EventRecord, index: number): EventRecord {
   if (!sysmon && (!record.event_id || !record.event_type)) {
     throw new Error("record must contain event_id, timestamp and event_type (or be a Sysmon Event ID 1 record)");
   }
-  if (sysmon && eventId !== "1" && !rawType) {
-    throw new Error("Sysmon upload currently supports Event ID 1 (Process Create); other event IDs need an adapter");
+  if (sysmon && !["1", "4625", "4732", "4733"].includes(eventId) && !rawType) {
+    throw new Error("Structured Windows event uploads currently support Event IDs 1, 4625, 4732 and 4733; other event IDs need an adapter");
   }
 
   return {
