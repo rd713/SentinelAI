@@ -540,9 +540,9 @@
             "field": "image_path",
             "op": "contains_any",
             "value": [
-              "\\\\temp\\\\",
+              "\\temp\\",
               "/tmp/",
-              "\\\\appdata\\\\local\\\\temp\\\\"
+              "\\appdata\\local\\temp\\"
             ]
           }
         ],
