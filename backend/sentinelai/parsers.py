@@ -83,7 +83,7 @@ def normalize_record(record: dict[str,Any], index: int, source: str="auto") -> d
   alert=_get(merged,"alert") or {}
   signature=alert.get("signature") if isinstance(alert,dict) else _get(merged,"alert.signature","signature")
   extra={"source_port":_get(merged,*ALIASES["source_port"]),"destination_port":_get(merged,*ALIASES["destination_port"]),
-   "protocol":_get(merged,"protocol","proto"),"action":_get(merged,"action","event.action"),
+   "protocol":_get(merged,"protocol","proto"),"action":_get(merged,"action","event.action") or ("observed" if event_type=="network_connection" else None),
    "bytes_in":_get(merged,"bytes_in","orig_bytes","bytes_toserver","bytes"),
    "bytes_out":_get(merged,"bytes_out","resp_bytes","bytes_toclient"),
    "packets":_get(merged,"packets","orig_pkts"),"query_name":_get(merged,"query","rrname"),
