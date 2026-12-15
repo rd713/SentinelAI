@@ -16,7 +16,8 @@ export default function IngestionPage() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<Result | null>(null);\n  const [source, setSource] = useState("auto");
+  const [result, setResult] = useState<Result | null>(null);
+  const [source, setSource] = useState("auto");
 
   async function upload() {
     if (!file) return;
@@ -63,7 +64,8 @@ export default function IngestionPage() {
         <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:22,marginTop:16}}>
           <h2 style={{font:"700 14px Manrope",marginTop:0}}>Supported input</h2>
           <ul style={{fontSize:12,color:"#667085",lineHeight:1.9,paddingLeft:20}}>
-            <li><b>Sysmon:</b> CSV/JSON/JSONL exports for Event IDs 1 (Process Create), 3 (Network Connection) and 22 (DNS Query).</li>\n            <li><b>Windows Security:</b> CSV/JSON/JSONL exports for Event IDs 4624, 4625, 4732 and 4733.</li>
+            <li><b>Sysmon:</b> CSV/JSON/JSONL exports for Event IDs 1 (Process Create), 3 (Network Connection) and 22 (DNS Query).</li>
+            <li><b>Windows Security:</b> CSV/JSON/JSONL exports for Event IDs 4624, 4625, 4732 and 4733.</li>
             <li><b>Network:</b> Zeek conn/dns JSON or JSONL, Suricata EVE JSON, and common network-flow CSV/JSON exports.</li>
             <li>Raw EVTX and PCAP decoding, Entra ID exports and direct SIEM connectors are not supported in this first parser release. Unsupported event IDs are reported rather than silently ignored.</li>
           </ul>
@@ -77,12 +79,14 @@ export default function IngestionPage() {
             <div style={{display:"flex",alignItems:"center",gap:8,color:"#16805a"}}><CheckCircle2 size={18}/><b>Ingestion completed</b></div>
             <p style={{fontSize:11,color:"#8994a5"}}>{result.filename} · source: uploaded · {result.note}</p>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:10}}>
-              <Summary label="Records read" value={result.records_read ?? result.events_loaded}/>\n              <Summary label="Valid events" value={result.events_loaded}/>
+              <Summary label="Records read" value={result.records_read ?? result.events_loaded}/>
+              <Summary label="Valid events" value={result.events_loaded}/>
               <Summary label="Alerts generated" value={result.alerts_generated}/>
               <Summary label="Invalid records" value={result.invalid_records}/>
             </div>
           </section>
-          {result.rule_evaluations && <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:20,marginTop:12}}><h2 style={{font:"700 14px Manrope",marginTop:0}}>Rule execution results</h2>{result.rule_evaluations.map(r=><div key={r.rule_id} style={{display:"flex",justifyContent:"space-between",gap:12,borderTop:"1px solid #edf0f4",padding:"9px 0",fontSize:11}}><code>{r.rule_id}</code><span title={r.reason} style={{fontWeight:700,color:r.status==="triggered"?"#b42318":r.status==="no_match"?"#16805a":"#8994a5"}}>{r.status.replace("_"," ").toUpperCase()}</span></div>)}</section>}\n          {result.errors.length>0 && <section style={{background:"#fff",border:"1px solid #f0d7aa",borderRadius:10,padding:18,marginTop:12}}><b style={{fontSize:12,color:"#8a5b13"}}>Records needing attention</b>{result.errors.map((e,i)=><p key={i} style={{fontSize:11,color:"#8a5b13",margin:"8px 0 0"}}>{e}</p>)}</section>}
+          {result.rule_evaluations && <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:20,marginTop:12}}><h2 style={{font:"700 14px Manrope",marginTop:0}}>Rule execution results</h2>{result.rule_evaluations.map(r=><div key={r.rule_id} style={{display:"flex",justifyContent:"space-between",gap:12,borderTop:"1px solid #edf0f4",padding:"9px 0",fontSize:11}}><code>{r.rule_id}</code><span title={r.reason} style={{fontWeight:700,color:r.status==="triggered"?"#b42318":r.status==="no_match"?"#16805a":"#8994a5"}}>{r.status.replace("_"," ").toUpperCase()}</span></div>)}</section>}
+          {result.errors.length>0 && <section style={{background:"#fff",border:"1px solid #f0d7aa",borderRadius:10,padding:18,marginTop:12}}><b style={{fontSize:12,color:"#8a5b13"}}>Records needing attention</b>{result.errors.map((e,i)=><p key={i} style={{fontSize:11,color:"#8a5b13",margin:"8px 0 0"}}>{e}</p>)}</section>}
           <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:20,marginTop:12}}>
             <h2 style={{font:"700 14px Manrope",marginTop:0}}>Detection results</h2><p style={{fontSize:11,color:"#667085"}}>Uploaded events are also available to the Detection Rules workspace for this browser session. <a href="/detections" style={{color:"#405fe0"}}>Open rule catalogue →</a></p>
             {result.alerts.length===0 ? <p style={{fontSize:12,color:"#667085"}}>No matching detections. This does not establish that the uploaded activity is benign.</p> : result.alerts.map((a,i)=><div key={String(a.alert_id??i)} style={{borderTop:"1px solid #edf0f4",padding:"13px 0"}}>
