@@ -126,6 +126,7 @@ export default function DetectionEngineeringPage() {
         </section>
       </div>
       </div>
+      </div>
     </section>
   </main>;
 }
