@@ -1,60 +1,562 @@
 {
-  "schema_version": 1,
-  "description": "Shared, deterministic detection definitions consumed by the Python engine and web upload API.",
+  "schema_version": 2,
+  "description": "Sigma-first detection catalogue. Each rule includes normalized SentinelAI execution logic and SIEM query translations. Query translations are starting points and require field mapping to the target SIEM schema.",
   "rules": [
     {
       "rule_id": "SENTINEL-001",
+      "title": "Windows account brute-force attempts",
+      "description": "Detect repeated failed Windows logons from one source against one account.",
+      "severity": "high",
+      "event_type": "windows_logon",
+      "mitre_technique": "T1110.001",
+      "category": "Identity",
+      "logic": {
+        "conditions": [
+          {
+            "field": "event_id",
+            "op": "equals",
+            "value": "4625"
+          }
+        ],
+        "group_by": [
+          "source_ip",
+          "target_user"
+        ],
+        "threshold": 5,
+        "window_minutes": 5
+      },
+      "evidence_fields": [
+        "timestamp",
+        "event_id",
+        "source_ip",
+        "target_user",
+        "logon_type",
+        "status",
+        "host"
+      ],
+      "sigma": "title: Windows Account Brute Force Attempts\nid: sentinel-001\nstatus: test\ndescription: Five or more failed logons for the same account from one source within five minutes.\nlogsource:\n  product: windows\n  service: security\ndetection:\n  selection:\n    EventID: 4625\n  condition: selection | count() by IpAddress, TargetUserName >= 5\n  timeframe: 5m\nlevel: high\ntags:\n  - attack.credential_access\n  - attack.t1110.001",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=windows EventCode=4625\n| bin _time span=5m\n| stats count as failures values(WorkstationName) as hosts values(LogonType) as logon_types by _time IpAddress TargetUserName\n| where failures >= 5"
+      },
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "SecurityEvent\n| where EventID == 4625\n| summarize Failures=count(), Hosts=make_set(Computer), LogonTypes=make_set(LogonType)\n    by bin(TimeGenerated, 5m), IpAddress, TargetUserName\n| where Failures >= 5"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule windows_account_bruteforce {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Five failed logons for one account from one source in five minutes\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"USER_LOGIN\"\n    $e.security_result.action = \"BLOCK\"\n    $e.principal.ip = $ip\n    $e.target.user.userid = $user\n  match:\n    $ip, $user over 5m\n  condition:\n    #e >= 5\n}"
+      }
+    },
+    {
+      "rule_id": "SENTINEL-002",
+      "title": "Network denial-of-service traffic spike",
+      "description": "Identify a source generating an abnormal burst of network connection attempts to one destination.",
+      "severity": "high",
+      "event_type": "network_connection",
+      "mitre_technique": "T1498.001",
+      "category": "Network",
+      "logic": {
+        "conditions": [
+          {
+            "field": "action",
+            "op": "in",
+            "value": [
+              "allowed",
+              "blocked",
+              "connection_attempt"
+            ]
+          }
+        ],
+        "group_by": [
+          "source_ip",
+          "destination_ip"
+        ],
+        "threshold": 100,
+        "window_minutes": 1
+      },
+      "evidence_fields": [
+        "timestamp",
+        "source_ip",
+        "destination_ip",
+        "destination_port",
+        "protocol",
+        "action",
+        "bytes_in",
+        "bytes_out",
+        "host"
+      ],
+      "sigma": "title: Network Denial of Service Traffic Spike\nid: sentinel-002\nstatus: test\ndescription: At least 100 connection attempts from one source to one destination within one minute.\nlogsource:\n  category: firewall\ndetection:\n  selection:\n    event_type: network_connection\n  condition: selection | count() by source_ip, destination_ip >= 100\n  timeframe: 1m\nlevel: high\ntags:\n  - attack.impact\n  - attack.t1498.001",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=network event_type=network_connection\n| bin _time span=1m\n| stats count as attempts values(destination_port) as ports by _time source_ip destination_ip\n| where attempts >= 100"
+      },
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "CommonSecurityLog\n| summarize Attempts=count(), Ports=make_set(DestinationPort)\n    by bin(TimeGenerated, 1m), SourceIP, DestinationIP\n| where Attempts >= 100"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule network_dos_traffic_spike {\n  meta:\n    author = \"SentinelAI\"\n    description = \"At least 100 network attempts from one source to one destination in one minute\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"NETWORK_CONNECTION\"\n    $e.principal.ip = $src\n    $e.target.ip = $dst\n  match:\n    $src, $dst over 1m\n  condition:\n    #e >= 100\n}"
+      }
+    },
+    {
+      "rule_id": "SENTINEL-003",
+      "title": "User added to local Administrators group",
+      "description": "Detect membership changes that grant a user local administrator privileges.",
+      "severity": "high",
+      "event_type": "windows_group_change",
+      "mitre_technique": "T1098",
+      "category": "Privilege Escalation",
+      "logic": {
+        "conditions": [
+          {
+            "field": "event_id",
+            "op": "in",
+            "value": [
+              "4732",
+              "4733"
+            ]
+          },
+          {
+            "field": "group_name",
+            "op": "contains_any",
+            "value": [
+              "Administrators",
+              "S-1-5-32-544"
+            ]
+          }
+        ],
+        "group_by": [
+          "host",
+          "member_name"
+        ],
+        "threshold": 1,
+        "window_minutes": 10
+      },
+      "evidence_fields": [
+        "timestamp",
+        "event_id",
+        "host",
+        "subject_user",
+        "member_name",
+        "group_name",
+        "action"
+      ],
+      "sigma": "title: User Added to Local Administrators Group\nid: sentinel-003\nstatus: test\ndescription: A member was added to the local Administrators group.\nlogsource:\n  product: windows\n  service: security\ndetection:\n  selection:\n    EventID: 4732\n    TargetUserName|contains: Administrators\n  condition: selection\nlevel: high\ntags:\n  - attack.persistence\n  - attack.t1098",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=windows EventCode=4732\n| where like(TargetUserName,\"%Administrators%\") OR TargetSid=\"S-1-5-32-544\"\n| table _time Computer SubjectUserName MemberName TargetUserName TargetSid"
+      },
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "SecurityEvent\n| where EventID == 4732\n| where TargetUserName has \"Administrators\" or TargetSid == \"S-1-5-32-544\"\n| project TimeGenerated, Computer, SubjectUserName, MemberName, TargetUserName, TargetSid"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule local_administrators_group_change {\n  meta:\n    author = \"SentinelAI\"\n    description = \"User added to the local Administrators group\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"GROUP_MODIFICATION\"\n    $e.target.group.name = /Administrators/i\n    $e.security_result.action = \"ALLOW\"\n    $host = $e.principal.hostname\n    $member = $e.target.user.userid\n  match:\n    $host, $member over 10m\n  condition:\n    $e\n}"
+      }
+    },
+    {
+      "rule_id": "SENTINEL-004",
+      "title": "Entra ID password spray activity",
+      "description": "Detect failed Entra ID sign-ins from one IP against multiple distinct user accounts.",
+      "severity": "high",
+      "event_type": "entra_signin",
+      "mitre_technique": "T1110.003",
+      "category": "Entra ID",
+      "logic": {
+        "conditions": [
+          {
+            "field": "result",
+            "op": "in",
+            "value": [
+              "failure",
+              "failed",
+              "50126",
+              "invalid_credentials"
+            ]
+          }
+        ],
+        "group_by": [
+          "source_ip"
+        ],
+        "distinct_field": "user_principal_name",
+        "threshold": 5,
+        "window_minutes": 10
+      },
+      "evidence_fields": [
+        "timestamp",
+        "source_ip",
+        "user_principal_name",
+        "app_display_name",
+        "result",
+        "result_code",
+        "location",
+        "user_agent"
+      ],
+      "sigma": "title: Entra ID Password Spray\nid: sentinel-004\nstatus: test\ndescription: Failed sign-ins from one IP against five or more distinct users in ten minutes.\nlogsource:\n  product: azure\n  service: signinlogs\ndetection:\n  selection:\n    ResultType: 50126\n  condition: selection | count(userPrincipalName) by IPAddress >= 5\n  timeframe: 10m\nlevel: high\ntags:\n  - attack.credential_access\n  - attack.t1110.003",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=entra sourcetype=azure:aad:signinLogs ResultType=50126\n| bin _time span=10m\n| stats dc(userPrincipalName) as targeted_users values(userPrincipalName) as users count as failures by _time IPAddress\n| where targeted_users >= 5"
+      },
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "SigninLogs\n| where ResultType == \"50126\"\n| summarize TargetedUsers=dcount(UserPrincipalName), Users=make_set(UserPrincipalName), Failures=count()\n    by bin(TimeGenerated, 10m), IPAddress\n| where TargetedUsers >= 5"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule entra_password_spray {\n  meta:\n    author = \"SentinelAI\"\n    description = \"One source IP fails sign-in against five distinct users in ten minutes\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"USER_LOGIN\"\n    $e.security_result.action = \"BLOCK\"\n    $e.principal.ip = $ip\n    $e.target.user.userid = $user\n  match:\n    $ip over 10m\n  outcome:\n    $distinct_users = count_distinct($user)\n  condition:\n    $distinct_users >= 5\n}"
+      }
+    },
+    {
+      "rule_id": "SENTINEL-005",
+      "title": "Entra ID privileged role assignment",
+      "description": "Detect assignment of a privileged directory role, including Global Administrator.",
+      "severity": "critical",
+      "event_type": "entra_audit",
+      "mitre_technique": "T1098.003",
+      "category": "Entra ID",
+      "logic": {
+        "conditions": [
+          {
+            "field": "activity_display_name",
+            "op": "contains_any",
+            "value": [
+              "Add member to role",
+              "Add eligible member to role",
+              "Add scoped member to role"
+            ]
+          },
+          {
+            "field": "target_role",
+            "op": "contains_any",
+            "value": [
+              "Global Administrator",
+              "Privileged Role Administrator",
+              "Security Administrator",
+              "Exchange Administrator"
+            ]
+          }
+        ],
+        "group_by": [
+          "initiated_by",
+          "target_user"
+        ],
+        "threshold": 1,
+        "window_minutes": 10
+      },
+      "evidence_fields": [
+        "timestamp",
+        "activity_display_name",
+        "initiated_by",
+        "target_user",
+        "target_role",
+        "result",
+        "correlation_id",
+        "ip_address"
+      ],
+      "sigma": "title: Entra ID Privileged Role Assignment\nid: sentinel-005\nstatus: test\ndescription: A privileged Entra directory role is assigned to a user.\nlogsource:\n  product: azure\n  service: auditlogs\ndetection:\n  selection_activity:\n    ActivityDisplayName:\n      - Add member to role\n      - Add eligible member to role\n      - Add scoped member to role\n  selection_role:\n    TargetResources{}.displayName:\n      - Global Administrator\n      - Privileged Role Administrator\n      - Security Administrator\n      - Exchange Administrator\n  condition: selection_activity and selection_role\nlevel: critical\ntags:\n  - attack.persistence\n  - attack.t1098.003",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=entra sourcetype=azure:aad:audit\n| search ActivityDisplayName IN (\"Add member to role\",\"Add eligible member to role\",\"Add scoped member to role\")\n| search TargetRole IN (\"Global Administrator\",\"Privileged Role Administrator\",\"Security Administrator\",\"Exchange Administrator\")\n| table _time InitiatedBy TargetUser TargetRole ActivityDisplayName Result"
+      },
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "AuditLogs\n| where ActivityDisplayName in (\"Add member to role\", \"Add eligible member to role\", \"Add scoped member to role\")\n| mv-expand TargetResources\n| extend TargetRole=tostring(TargetResources.displayName)\n| where TargetRole in (\"Global Administrator\", \"Privileged Role Administrator\", \"Security Administrator\", \"Exchange Administrator\")\n| project TimeGenerated, InitiatedBy, TargetRole, ActivityDisplayName, Result, CorrelationId"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule entra_privileged_role_assignment {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Privileged Entra role assigned to a user\"\n    severity = \"CRITICAL\"\n  events:\n    $e.metadata.event_type = \"USER_CHANGE_PERMISSIONS\"\n    $e.target.resource.name = /Global Administrator|Privileged Role Administrator|Security Administrator|Exchange Administrator/i\n    $e.security_result.action = \"ALLOW\"\n  condition:\n    $e\n}"
+      }
+    },
+    {
+      "rule_id": "SENTINEL-006",
+      "title": "Outbound connection to uncommon administrative port",
+      "description": "Flag outbound connections to remote administration or database ports from an endpoint.",
+      "severity": "medium",
+      "event_type": "network_connection",
+      "mitre_technique": "T1021",
+      "category": "Network",
+      "logic": {
+        "conditions": [
+          {
+            "field": "direction",
+            "op": "equals",
+            "value": "outbound"
+          },
+          {
+            "field": "destination_port",
+            "op": "in",
+            "value": [
+              22,
+              23,
+              3389,
+              5900,
+              5985,
+              5986,
+              1433,
+              3306
+            ]
+          }
+        ],
+        "group_by": [
+          "source_ip",
+          "destination_ip"
+        ],
+        "threshold": 1,
+        "window_minutes": 10
+      },
+      "evidence_fields": [
+        "timestamp",
+        "source_ip",
+        "destination_ip",
+        "destination_port",
+        "protocol",
+        "direction",
+        "process_name",
+        "host",
+        "user"
+      ],
+      "sigma": "title: Outbound Connection to Uncommon Administrative Port\nid: sentinel-006\nstatus: test\ndescription: An endpoint initiates an outbound connection to a sensitive remote administration or database port.\nlogsource:\n  category: network_connection\ndetection:\n  selection:\n    Initiated: true\n    DestinationPort:\n      - 22\n      - 23\n      - 3389\n      - 5900\n      - 5985\n      - 5986\n      - 1433\n      - 3306\n  condition: selection\nlevel: medium\ntags:\n  - attack.lateral_movement\n  - attack.t1021",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=network direction=outbound Initiated=true\n| where destination_port IN (22,23,3389,5900,5985,5986,1433,3306)\n| table _time source_ip destination_ip destination_port protocol process_name host user"
+      },
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "DeviceNetworkEvents\n| where InitiatingProcessRemoteSessionIP != \"\"\n| where RemotePort in (22, 23, 3389, 5900, 5985, 5986, 1433, 3306)\n| project Timestamp, LocalIP, RemoteIP, RemotePort, Protocol, InitiatingProcessFileName, DeviceName"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule outbound_admin_port_connection {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Outbound connection to a remote administration or database port\"\n    severity = \"MEDIUM\"\n  events:\n    $e.metadata.event_type = \"NETWORK_CONNECTION\"\n    $e.network.direction = \"OUTBOUND\"\n    $e.target.port = /22|23|3389|5900|5985|5986|1433|3306/\n  condition:\n    $e\n}"
+      }
+    },
+    {
+      "rule_id": "SENTINEL-007",
+      "title": "Potential DNS tunnelling",
+      "description": "Detect unusually long DNS queries, which can indicate data encoded into DNS labels.",
+      "severity": "high",
+      "event_type": "dns_query",
+      "mitre_technique": "T1071.004",
+      "category": "Network",
+      "logic": {
+        "conditions": [
+          {
+            "field": "query_length",
+            "op": "greater_than",
+            "value": 100
+          },
+          {
+            "field": "query_type",
+            "op": "not_equals",
+            "value": "PTR"
+          }
+        ],
+        "group_by": [
+          "source_ip",
+          "query_domain"
+        ],
+        "threshold": 10,
+        "window_minutes": 5
+      },
+      "evidence_fields": [
+        "timestamp",
+        "source_ip",
+        "query_name",
+        "query_domain",
+        "query_type",
+        "query_length",
+        "response_code",
+        "host"
+      ],
+      "sigma": "title: Potential DNS Tunnelling via Long Queries\nid: sentinel-007\nstatus: test\ndescription: Ten DNS queries longer than 100 characters for a domain within five minutes.\nlogsource:\n  category: dns\ndetection:\n  selection:\n    QueryLength|gt: 100\n  filter:\n    QueryType: PTR\n  condition: selection and not filter | count() by src_ip, query_domain >= 10\n  timeframe: 5m\nlevel: high\ntags:\n  - attack.command_and_control\n  - attack.t1071.004",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=dns query_length>100 query_type!=PTR\n| bin _time span=5m\n| stats count as long_queries values(query_name) as examples by _time source_ip query_domain\n| where long_queries >= 10"
+      },
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "DnsEvents\n| where QueryType != \"PTR\" and strlen(Name) > 100\n| summarize LongQueries=count(), Examples=make_set(Name) by bin(TimeGenerated, 5m), ClientIP, Domain\n| where LongQueries >= 10"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule potential_dns_tunneling {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Repeated unusually long DNS queries from one client\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"NETWORK_DNS\"\n    $e.network.dns.questions.name = $q\n    $e.principal.ip = $src\n    re.regex($q, r\".{100,}\")\n  match:\n    $src over 5m\n  condition:\n    #e >= 10\n}"
+      }
+    },
+    {
+      "rule_id": "SENTINEL-008",
+      "title": "Unusually large outbound data transfer",
+      "description": "Detect a single outbound network event transferring more than 100 MB.",
+      "severity": "high",
+      "event_type": "network_connection",
+      "mitre_technique": "T1041",
+      "category": "Network",
+      "logic": {
+        "conditions": [
+          {
+            "field": "direction",
+            "op": "equals",
+            "value": "outbound"
+          },
+          {
+            "field": "bytes_out",
+            "op": "greater_than",
+            "value": 104857600
+          }
+        ],
+        "group_by": [
+          "source_ip",
+          "destination_ip"
+        ],
+        "threshold": 1,
+        "window_minutes": 10
+      },
+      "evidence_fields": [
+        "timestamp",
+        "source_ip",
+        "destination_ip",
+        "destination_port",
+        "bytes_out",
+        "bytes_in",
+        "protocol",
+        "host",
+        "process_name"
+      ],
+      "sigma": "title: Unusually Large Outbound Data Transfer\nid: sentinel-008\nstatus: test\ndescription: A single outbound network event transfers more than 100 MiB.\nlogsource:\n  category: network_connection\ndetection:\n  selection:\n    Direction: outbound\n    BytesSent|gt: 104857600\n  condition: selection\nlevel: high\ntags:\n  - attack.exfiltration\n  - attack.t1041",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=network direction=outbound bytes_out>104857600\n| eval bytes_out_mb=round(bytes_out/1024/1024,2)\n| table _time source_ip destination_ip destination_port bytes_out_mb protocol host process_name"
+      },
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "DeviceNetworkEvents\n| where InitiatingProcessRemoteSessionIP != \"\" and SentBytes > 104857600\n| extend SentMB=round(todouble(SentBytes)/1024/1024, 2)\n| project Timestamp, LocalIP, RemoteIP, RemotePort, SentMB, Protocol, DeviceName"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule large_outbound_transfer {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Single outbound network event sends more than 100 MiB\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"NETWORK_CONNECTION\"\n    $e.network.direction = \"OUTBOUND\"\n    $e.network.sent_bytes > 104857600\n  condition:\n    $e\n}"
+      }
+    },
+    {
+      "rule_id": "SENTINEL-009",
       "title": "PowerShell encoded command execution",
       "description": "PowerShell was launched with an encoded-command switch.",
       "severity": "high",
       "event_type": "process_start",
       "mitre_technique": "T1059.001",
-      "match": {
-        "process_names": [
-          "powershell.exe",
-          "pwsh.exe"
+      "category": "Execution",
+      "logic": {
+        "conditions": [
+          {
+            "field": "process_name",
+            "op": "in",
+            "value": [
+              "powershell.exe",
+              "pwsh.exe"
+            ]
+          },
+          {
+            "field": "command_line",
+            "op": "contains_any",
+            "value": [
+              " -enc ",
+              " -encodedcommand ",
+              " -e "
+            ]
+          }
         ],
-        "command_line_contains_any": [
-          " -enc ",
-          " -encodedcommand ",
-          " -e "
-        ]
+        "group_by": [
+          "host",
+          "user"
+        ],
+        "threshold": 1,
+        "window_minutes": 10
       },
       "evidence_fields": [
+        "timestamp",
+        "event_id",
         "process_name",
+        "command_line",
+        "parent_process",
+        "image_path",
+        "host",
+        "user"
+      ],
+      "sigma": "title: PowerShell Encoded Command Execution\nid: sentinel-009\nstatus: test\ndescription: PowerShell is launched with an encoded-command argument.\nlogsource:\n  product: windows\n  category: process_creation\ndetection:\n  selection_image:\n    Image|endswith:\n      - '\\powershell.exe'\n      - '\\pwsh.exe'\n  selection_cli:\n    CommandLine|contains:\n      - ' -enc '\n      - ' -encodedcommand '\n  condition: selection_image and selection_cli\nlevel: high\ntags:\n  - attack.execution\n  - attack.t1059.001",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=sysmon EventCode=1 (Image=\"*\\\\powershell.exe\" OR Image=\"*\\\\pwsh.exe\")\n(CommandLine=\"* -enc *\" OR CommandLine=\"* -encodedcommand *\")\n| table _time Computer User ParentImage Image CommandLine"
+      },
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "DeviceProcessEvents\n| where FileName in~ (\"powershell.exe\", \"pwsh.exe\")\n| where ProcessCommandLine has_any (\" -enc \", \" -encodedcommand \")\n| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, FileName, ProcessCommandLine"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule powershell_encoded_command {\n  meta:\n    author = \"SentinelAI\"\n    description = \"PowerShell launched with an encoded command argument\"\n    severity = \"HIGH\"\n  events:\n    $e.metadata.event_type = \"PROCESS_LAUNCH\"\n    $e.target.process.file.full_path = /\\\\(powershell|pwsh)\\.exe$/ nocase\n    $e.target.process.command_line = / -enc(odedcommand)? / nocase\n  condition:\n    $e\n}"
+      }
+    },
+    {
+      "rule_id": "SENTINEL-010",
+      "title": "Transfer utility launched from temporary directory",
+      "description": "A download or archive utility executes from a user-writable temporary path.",
+      "severity": "medium",
+      "event_type": "process_start",
+      "mitre_technique": "T1105",
+      "category": "Execution",
+      "logic": {
+        "conditions": [
+          {
+            "field": "process_name",
+            "op": "in",
+            "value": [
+              "7z.exe",
+              "7za.exe",
+              "rar.exe",
+              "curl.exe",
+              "wget.exe"
+            ]
+          },
+          {
+            "field": "image_path",
+            "op": "contains_any",
+            "value": [
+              "\\\\temp\\\\",
+              "/tmp/",
+              "\\\\appdata\\\\local\\\\temp\\\\"
+            ]
+          }
+        ],
+        "group_by": [
+          "host",
+          "user"
+        ],
+        "threshold": 1,
+        "window_minutes": 10
+      },
+      "evidence_fields": [
+        "timestamp",
+        "event_id",
+        "process_name",
+        "image_path",
         "command_line",
         "parent_process",
         "host",
         "user"
-      ]
-    },
-    {
-      "rule_id": "SENTINEL-002",
-      "title": "Suspicious archive utility launched from a temporary path",
-      "description": "An archive or transfer utility was executed from a temporary directory.",
-      "severity": "medium",
-      "event_type": "process_start",
-      "mitre_technique": "T1105",
-      "match": {
-        "process_names": [
-          "7z.exe",
-          "7za.exe",
-          "rar.exe",
-          "curl.exe"
-        ],
-        "image_path_contains_any": [
-          "\\temp\\",
-          "/tmp/",
-          "\\appdata\\local\\temp\\"
-        ]
+      ],
+      "sigma": "title: Transfer Utility Launched from Temporary Directory\nid: sentinel-010\nstatus: test\ndescription: A transfer or archive utility executes from a temporary directory.\nlogsource:\n  product: windows\n  category: process_creation\ndetection:\n  selection_image:\n    Image|endswith:\n      - '\\7z.exe'\n      - '\\7za.exe'\n      - '\\rar.exe'\n      - '\\curl.exe'\n      - '\\wget.exe'\n  selection_temp:\n    Image|contains:\n      - '\\Temp\\'\n      - '\\AppData\\Local\\Temp\\'\n  condition: selection_image and selection_temp\nlevel: medium\ntags:\n  - attack.command_and_control\n  - attack.t1105",
+      "spl": {
+        "label": "Splunk SPL",
+        "query": "index=sysmon EventCode=1\n(Image=\"*\\\\7z.exe\" OR Image=\"*\\\\7za.exe\" OR Image=\"*\\\\rar.exe\" OR Image=\"*\\\\curl.exe\" OR Image=\"*\\\\wget.exe\")\n(Image=\"*\\\\Temp\\\\*\" OR Image=\"*/tmp/*\" OR Image=\"*\\\\AppData\\\\Local\\\\Temp\\\\*\")\n| table _time Computer User ParentImage Image CommandLine"
       },
-      "evidence_fields": [
-        "process_name",
-        "image_path",
-        "command_line",
-        "host",
-        "user"
-      ]
+      "kql": {
+        "label": "Microsoft KQL",
+        "query": "DeviceProcessEvents\n| where FileName in~ (\"7z.exe\", \"7za.exe\", \"rar.exe\", \"curl.exe\", \"wget.exe\")\n| where FolderPath has_any (\"\\\\Temp\\\\\", \"/tmp/\", \"\\\\AppData\\\\Local\\\\Temp\\\\\")\n| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, FileName, FolderPath, ProcessCommandLine"
+      },
+      "yara_l": {
+        "label": "Google SecOps YARA-L",
+        "query": "rule transfer_utility_from_temp {\n  meta:\n    author = \"SentinelAI\"\n    description = \"Transfer or archive utility launched from a temporary path\"\n    severity = \"MEDIUM\"\n  events:\n    $e.metadata.event_type = \"PROCESS_LAUNCH\"\n    $e.target.process.file.full_path = /\\\\(7z|7za|rar|curl|wget)\\.exe$/ nocase\n    $e.target.process.file.full_path = /\\\\Temp\\\\|\\/tmp\\// nocase\n  condition:\n    $e\n}"
+      }
     }
   ]
 }
