@@ -40,7 +40,7 @@ export default function Dashboard() {
           <button className={tab === "Overview" ? "nav-item active" : "nav-item"} onClick={() => setTab("Overview")}><LayoutDashboard size={17}/> Overview</button>
           <a href="/ingest" className="nav-item" style={{textDecoration:"none"}}><FileSearch size={17}/> Real log ingestion</a>
           <button className={tab === "Incidents" ? "nav-item active" : "nav-item"} onClick={() => setTab("Incidents")}><ShieldAlert size={17}/> Incidents <span className="nav-count">2</span></button>
-          <button className={tab === "Detection rules" ? "nav-item active" : "nav-item"} onClick={() => setTab("Detection rules")}><Terminal size={17}/> Detection rules</button>
+          <a href="/detections" className="nav-item" style={{textDecoration:"none"}}><Terminal size={17}/> Detection rules</a>
           <button className={tab === "Threat intelligence" ? "nav-item active" : "nav-item"} onClick={() => setTab("Threat intelligence")}><Network size={17}/> Threat intelligence</button>
         </nav>
         <div className="sidebar-bottom"><div className="workspace-label">SYSTEM</div><button className="nav-item"><SlidersHorizontal size={17}/> Settings</button><button className="nav-item"><CircleHelp size={17}/> Documentation</button><div className="profile"><div className="avatar">RD</div><div><strong>Analyst workspace</strong><small>Local demo environment</small></div><ChevronDown size={15}/></div></div>
