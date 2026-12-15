@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_EVENTS = 10_000;
 
 type EventRecord = Record<string, unknown>;
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) return NextResponse.json({ error: "Choose a JSON or JSONL file." }, { status: 400 });
-    if (file.size > MAX_BYTES) return NextResponse.json({ error: "File exceeds the 5 MB upload limit." }, { status: 413 });
+    if (file.size > MAX_BYTES) return NextResponse.json({ error: "File exceeds the 4 MB upload limit." }, { status: 413 });
     const text = await file.text();
     const trimmed = text.trim();
     if (!trimmed) return NextResponse.json({ error: "The uploaded file is empty." }, { status: 400 });
