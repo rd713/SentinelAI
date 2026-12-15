@@ -106,7 +106,7 @@ function detect(events: EventRecord[]) {
       const key = (rule.logic.group_by ?? []).map(field => String(fieldValue(event, field) ?? "unknown")).join("|");
       groups.set(key, [...(groups.get(key) ?? []), event]);
     }
-    for (const [group, groupEvents] of groups) {
+    for (const [group, groupEvents] of Array.from(groups.entries())) {
       const sorted = [...groupEvents].sort((a,b) => new Date(String(a.timestamp)).getTime() - new Date(String(b.timestamp)).getTime());
       const threshold = rule.logic.threshold || 1;
       for (let i=0; i<sorted.length; i++) {
