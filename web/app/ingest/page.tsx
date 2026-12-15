@@ -41,7 +41,7 @@ export default function IngestionPage() {
       <div style={{maxWidth:1100,margin:"0 auto",padding:"38px 22px"}}>
         <div style={{fontSize:10,letterSpacing:1.2,color:"#8994a5",fontFamily:"monospace"}}>DATA OPERATIONS / INGESTION</div>
         <h1 style={{fontFamily:"Manrope",fontSize:28,margin:"9px 0"}}>Real log ingestion</h1>
-        <p style={{color:"#7c8798",fontSize:13,marginTop:0}}>Upload Sysmon process-creation exports or SentinelAI-normalized JSON/JSONL, then run deterministic detections.</p>
+        <p style={{color:"#7c8798",fontSize:13,marginTop:0}}>Upload structured Windows security/Sysmon JSON exports or SentinelAI-normalized JSON/JSONL for identity, network, DNS and process detections.</p>
 
         <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:24,marginTop:24}}>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}><UploadCloud color="#4263eb"/><h2 style={{font:"700 16px Manrope",margin:0}}>Upload telemetry</h2></div>
@@ -62,9 +62,9 @@ export default function IngestionPage() {
         <section style={{background:"#fff",border:"1px solid #e8ecf2",borderRadius:12,padding:22,marginTop:16}}>
           <h2 style={{font:"700 14px Manrope",marginTop:0}}>Supported input</h2>
           <ul style={{fontSize:12,color:"#667085",lineHeight:1.9,paddingLeft:20}}>
-            <li><b>Sysmon JSON export:</b> Event ID 1 (Process Create), including EventData.Image, CommandLine, ParentImage, User, Computer and UtcTime.</li>
-            <li><b>SentinelAI JSON/JSONL:</b> event_id, timestamp, event_type, process_name, command_line, image_path, host and user.</li>
-            <li>Other Sysmon event IDs and CSV/EVTX files are not supported by this first upload release.</li>
+            <li><b>Windows/Sysmon JSON export:</b> Sysmon Event ID 1 (Process Create), Windows Security Event ID 4625 (failed logon), and 4732/4733 (local group membership changes).</li>
+            <li><b>SentinelAI JSON/JSONL:</b> normalized identity, Entra ID, network, DNS and process events with event_id, timestamp, event_type and relevant source fields.</li>
+            <li>Other Windows event IDs, raw EVTX, CSV and direct cloud SIEM connectors are not supported yet. Entra ID/network/DNS records should be normalized JSON/JSONL.</li>
           </ul>
           <div style={{background:"#fff8e8",color:"#8a5b13",borderRadius:7,padding:12,fontSize:11,lineHeight:1.6}}>
             <ShieldCheck size={15} style={{verticalAlign:"middle",marginRight:6}}/>Use only logs from systems you own or are authorised to test. Do not upload employer/client telemetry, secrets, personal data or proprietary incident records. Files are processed in memory and are not saved by this endpoint.
