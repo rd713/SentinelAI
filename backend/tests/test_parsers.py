@@ -42,3 +42,11 @@ def test_raw_event_preserved():
 def test_auto_detect_ambiguous_requires_source():
  with pytest.raises(ValueError,match="could not identify source"):
   normalize_record({"timestamp":"2026-12-15T10:20:30Z","message":"opaque"},0,"auto")
+
+def test_sysmon_windows_eventlog_nested_timecreated():
+    event = normalize_record({
+        "System": {"EventID": 1, "Computer": "LAB-01",
+                   "TimeCreated": {"SystemTime": "2026-12-15T10:20:30Z"}},
+        "EventData": {"UtcTime": "2026-12-15T10:20:30.000Z", "Image": "powershell.exe"}
+    }, 0, "sysmon")
+    assert event["timestamp"] == "2026-12-15T10:20:30Z"
