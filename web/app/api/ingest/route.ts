@@ -28,7 +28,7 @@ function detect(events:EventRecord[]){
   const groups=new Map<string,EventRecord[]>();
   for(const event of matching){const group=(rule.logic.group_by??[]).map(f=>String(value(event,f)??"unknown")).join("|");const k=rule.logic.threshold<=1?`${group}|${String(event.event_id)}`:group;groups.set(k,[...(groups.get(k)??[]),event]);}
   let triggered=false;
-  for(const [group,items] of groups){const sorted=[...items].sort((a,b)=>new Date(String(a.timestamp)).getTime()-new Date(String(b.timestamp)).getTime());const threshold=rule.logic.threshold||1;
+  for(const [group,items] of Array.from(groups.entries())){const sorted=[...items].sort((a,b)=>new Date(String(a.timestamp)).getTime()-new Date(String(b.timestamp)).getTime());const threshold=rule.logic.threshold||1;
    for(let i=0;i<sorted.length;i++){const start=new Date(String(sorted[i].timestamp)).getTime();const within=sorted.filter(e=>{const t=new Date(String(e.timestamp)).getTime();return t>=start&&t<=start+rule.logic.window_minutes*60000;});const count=rule.logic.distinct_field?new Set(within.map(e=>String(value(e,rule.logic.distinct_field!)??""))).size:within.length;if(count<threshold)continue;
     const trigger=within.slice(0,threshold);const evidence:EventRecord={trigger_event_ids:trigger.map(e=>e.event_id),trigger_count:count,trigger_reason:rule.logic.distinct_field?`${count} distinct ${rule.logic.distinct_field} values within ${rule.logic.window_minutes} minutes`:`${count} matching events within ${rule.logic.window_minutes} minutes`,group};
     for(const field of rule.evidence_fields){const vals=trigger.map(e=>value(e,field)).filter(v=>v!==undefined&&v!==null);if(vals.length)evidence[field]=vals.length===1?vals[0]:vals;}
