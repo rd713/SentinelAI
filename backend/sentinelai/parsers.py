@@ -41,7 +41,7 @@ def normalize_record(record: dict[str,Any], index: int, source: str="auto") -> d
  merged={**record,**system,**(data if isinstance(data,dict) else {})}
  code=str(_get(merged,"EventID","event_id","event_code","EventCode") or "")
  provider=str(_get(merged,"ProviderName","provider","source","event_source") or "").lower()
- raw_type=str(_get(merged,"event_type","EventType") or "").lower()
+ raw_type=str(_get(merged,"event_type","EventType") or "").lower()\n if source=="zeek" and not raw_type: raw_type="dns" if _get(merged,"query") else "conn" if _get(merged,"id.resp_h") else ""
  if source=="auto":
   if "sysmon" in provider or code in {"1","3","22"}: source="sysmon"
   elif code in {"4624","4625","4732","4733"} or "security" in provider: source="windows_security"
@@ -78,7 +78,7 @@ def normalize_record(record: dict[str,Any], index: int, source: str="auto") -> d
    "action":"success" if code=="4624" else "failure" if code=="4625" else "added" if code=="4732" else "removed"}
  else:
   if source=="zeek": event_type={"conn":"network_connection","dns":"dns_query","http":"http_request","ssl":"tls_connection"}.get(raw_type,"network_event")
-  elif source=="suricata": event_type="network_alert" if raw_type=="alert" or _get(merged,"alert.signature") else "network_event"
+  elif source=="suricata": event_type="network_alert" if raw_type=="alert" or _get(merged,"alert.signature") else "network_connection" if raw_type=="flow" else "dns_query" if raw_type=="dns" else "http_request" if raw_type=="http" else "network_event"
   else: event_type="network_connection"
   alert=_get(merged,"alert") or {}
   signature=alert.get("signature") if isinstance(alert,dict) else _get(merged,"alert.signature","signature")
