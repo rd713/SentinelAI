@@ -50,7 +50,9 @@ function normalize(record:EventRecord,index:number,requestedSource:string):Event
     else if(pick(merged,"event_type")) source="normalized";
     else throw new Error("Could not identify telemetry source. Choose Sysmon, Windows Security, Zeek, Suricata or Network Flow.");
   }
-  const timeValue=pick(merged,"timestamp","@timestamp","TimeCreated","UtcTime","time","ts","datetime")??(system.TimeCreated as EventRecord|undefined)?.SystemTime;
+  let timeValue=pick(merged,"timestamp","@timestamp","TimeCreated","UtcTime","time","ts","datetime");
+  if(timeValue&&typeof timeValue==="object") timeValue=pick(timeValue as EventRecord,"SystemTime","#text","value");
+  timeValue=timeValue??(system.TimeCreated as EventRecord|undefined)?.SystemTime;
   const timestamp=isoTime(timeValue);
   const host=String(pick(merged,"host","Computer","Hostname","hostname")??"");
   const user=String(pick(merged,"user","User","username","TargetUserName","SubjectUserName")??"");
