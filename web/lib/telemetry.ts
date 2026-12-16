@@ -55,7 +55,8 @@ function normalize(record:EventRecord,index:number,requestedSource:string):Event
   let timeValue=pick(merged,"timestamp","@timestamp","TimeCreated","UtcTime","time","ts","datetime");
   if(timeValue&&typeof timeValue==="object") timeValue=pick(timeValue as EventRecord,"SystemTime","#text","value");
   timeValue=timeValue??(system.TimeCreated as EventRecord|undefined)?.SystemTime;
-  const timestamp=isoTime(timeValue);\n  const inferredZeekType=rawType||(pick(merged,"query")?"dns":pick(merged,"id.resp_h")?"conn":"");
+  const timestamp=isoTime(timeValue);
+  const inferredZeekType=rawType||(pick(merged,"query")?"dns":pick(merged,"id.resp_h")?"conn":"");
   const host=String(pick(merged,"host","Computer","Hostname","hostname")??"");
   const user=String(pick(merged,"user","User","username","TargetUserName","SubjectUserName")??"");
   const src=String(pick(merged,"source_ip","SourceIp","SourceIP","IpAddress","src_ip","srcip","SrcIP","id.orig_h","src")??"");
