@@ -55,7 +55,7 @@ function normalize(record:EventRecord,index:number,requestedSource:string):Event
   let timeValue=pick(merged,"timestamp","@timestamp","TimeCreated","UtcTime","time","ts","datetime");
   if(timeValue&&typeof timeValue==="object") timeValue=pick(timeValue as EventRecord,"SystemTime","#text","value");
   timeValue=timeValue??(system.TimeCreated as EventRecord|undefined)?.SystemTime;
-  const timestamp=isoTime(timeValue);
+  const timestamp=isoTime(timeValue);\n  const inferredZeekType=rawType||(pick(merged,"query")?"dns":pick(merged,"id.resp_h")?"conn":"");
   const host=String(pick(merged,"host","Computer","Hostname","hostname")??"");
   const user=String(pick(merged,"user","User","username","TargetUserName","SubjectUserName")??"");
   const src=String(pick(merged,"source_ip","SourceIp","SourceIP","IpAddress","src_ip","srcip","SrcIP","id.orig_h","src")??"");
@@ -72,12 +72,12 @@ function normalize(record:EventRecord,index:number,requestedSource:string):Event
     eventType=["4624","4625"].includes(eventCode)?"windows_logon":"windows_group_change";
     Object.assign(extra,{event_code:eventCode,source_ip:src||String(pick(merged,"IpAddress","SourceNetworkAddress")??""),target_user:pick(merged,"TargetUserName","TargetUser"),subject_user:pick(merged,"SubjectUserName","SubjectUser"),group_name:pick(merged,"TargetUserName","GroupName","TargetSid"),member_name:pick(merged,"MemberName","MemberSid"),logon_type:pick(merged,"LogonType"),status:pick(merged,"Status","SubStatus"),action:eventCode==="4624"?"success":eventCode==="4625"?"failure":eventCode==="4732"?"added":"removed"});
   } else if(source==="zeek"){
-    eventType=({conn:"network_connection",dns:"dns_query",http:"http_request",ssl:"tls_connection"} as Record<string,string>)[rawType]??"network_event";
+    eventType=({conn:"network_connection",dns:"dns_query",http:"http_request",ssl:"tls_connection"} as Record<string,string>)[inferredZeekType]??"network_event";
     Object.assign(extra,{source_port:pick(merged,"id.orig_p"),destination_port:pick(merged,"id.resp_p"),protocol:pick(merged,"proto","protocol"),bytes_in:pick(merged,"orig_bytes"),bytes_out:pick(merged,"resp_bytes"),action:rawType==="conn"?"observed":undefined,query_name:pick(merged,"query")});
   } else if(source==="suricata"){
-    eventType=rawType==="alert"||pick(merged,"alert.signature")?"network_alert":"network_event";
+    eventType=rawType==="alert"||pick(merged,"alert.signature")?"network_alert":rawType==="flow"?"network_connection":rawType==="dns"?"dns_query":rawType==="http"?"http_request":"network_event";
     const alert=pick(merged,"alert") as EventRecord|undefined;
-    Object.assign(extra,{source_port:pick(merged,"src_port"),destination_port:pick(merged,"dest_port"),protocol:pick(merged,"proto"),alert_signature:alert?.signature??pick(merged,"alert.signature"),action:pick(merged,"event.action","action")});
+    Object.assign(extra,{source_port:pick(merged,"src_port"),destination_port:pick(merged,"dest_port"),protocol:pick(merged,"proto"),alert_signature:alert?.signature??pick(merged,"alert.signature"),action:pick(merged,"event.action","action")??(rawType==="flow"?"observed":undefined)});
   } else if(source==="network_flow"){
     eventType="network_connection";
     Object.assign(extra,{source_port:pick(merged,"source_port","src_port","SrcPort"),destination_port:pick(merged,"destination_port","dest_port","DestPort"),protocol:pick(merged,"protocol","proto"),bytes_in:pick(merged,"bytes_in","bytes","Bytes"),bytes_out:pick(merged,"bytes_out"),packets:pick(merged,"packets","Packets"),action:pick(merged,"action")??"observed"});
