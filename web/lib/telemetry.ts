@@ -28,7 +28,9 @@ function parseRecords(content:string, filename:string):EventRecord[] {
 }
 function isoTime(value:unknown):string {
   if(value===undefined||value===null||String(value).trim()==="") throw new Error("timestamp is missing");
-  const date=new Date(value as string|number);
+  const numeric=typeof value==="number"||/^\\d+(\\.\\d+)?$/.test(String(value).trim());
+  const number=Number(value);
+  const date=numeric?new Date(number>10_000_000_000?number:number*1000):new Date(value as string);
   if(Number.isNaN(date.getTime())) throw new Error("timestamp is invalid");
   return date.toISOString();
 }
