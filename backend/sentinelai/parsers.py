@@ -41,7 +41,7 @@ def normalize_record(record: dict[str,Any], index: int, source: str="auto") -> d
  merged={**record,**system,**(data if isinstance(data,dict) else {})}
  code=str(_get(merged,"EventID","event_id","event_code","EventCode") or "")
  provider=str(_get(merged,"ProviderName","provider","source","event_source") or "").lower()
- raw_type=str(_get(merged,"event_type","EventType") or "").lower()\n if source=="zeek" and not raw_type: raw_type="dns" if _get(merged,"query") else "conn" if _get(merged,"id.resp_h") else ""
+ raw_type=str(_get(merged,"event_type","EventType") or "").lower()
  if source=="auto":
   if "sysmon" in provider or code in {"1","3","22"}: source="sysmon"
   elif code in {"4624","4625","4732","4733"} or "security" in provider: source="windows_security"
