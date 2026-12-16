@@ -28,7 +28,7 @@ export default function IngestionPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Upload failed");
       setResult(data as Result);
-      try { sessionStorage.setItem("sentinelai.uploadedEvents", JSON.stringify(data.events)); } catch { setError("Upload completed, but this browser could not retain the events for the Detection Rules workspace. Try a smaller file."); }
+      try { sessionStorage.setItem("sentinelai.uploadedEvents", JSON.stringify(data.events)); sessionStorage.setItem("sentinelai.uploadedAlerts", JSON.stringify(data.alerts)); sessionStorage.setItem("sentinelai.uploadSummary", JSON.stringify({filename:data.filename,source:data.source,events_loaded:data.events_loaded,alerts_generated:data.alerts_generated,invalid_records:data.invalid_records,rule_evaluations:data.rule_evaluations})); } catch { setError("Upload completed, but this browser could not retain the batch for the dashboard. Try a smaller file."); }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally { setBusy(false); }
