@@ -51,6 +51,7 @@ def normalize_record(record: dict[str,Any], index: int, source: str="auto") -> d
   else: raise ValueError("could not identify source; choose Sysmon, Windows Security, Zeek, Suricata, or Network Flow")
  if source=="zeek" and not raw_type: raw_type="dns" if _get(merged,"query") else "conn" if _get(merged,"id.resp_h") else ""
  time_value=_get(merged,*ALIASES["timestamp"])
+ if isinstance(time_value,dict): time_value=_get(time_value,"SystemTime","#text","value")
  if time_value is None and isinstance(_get(record,"System","system"),dict):
   time_value=_get(_get(record,"System","system"),"TimeCreated")
   if isinstance(time_value,dict): time_value=_get(time_value,"SystemTime")
