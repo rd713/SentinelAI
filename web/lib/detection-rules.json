@@ -65,7 +65,8 @@
             "value": [
               "allowed",
               "blocked",
-              "connection_attempt"
+              "connection_attempt",
+              "observed"
             ]
           }
         ],
